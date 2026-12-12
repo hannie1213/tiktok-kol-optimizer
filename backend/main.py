@@ -28,7 +28,7 @@ from fastapi import FastAPI, HTTPException, Query, Depends, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, Field
@@ -1366,4 +1366,28 @@ def index_page(request: Request):
                         headers={"Cache-Control": "no-cache"})
 
 
+# Public pages a search engine may index (the console itself lives behind sign-in).
+_SITEMAP_PAGES = (("/", "1.0"), ("/legal.html", "0.3"))
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots_txt(request: Request):
+    """frontend/robots.txt plus an absolute Sitemap line for this site's origin."""
+    with open(os.path.join(FRONTEND_DIR, "robots.txt"), encoding="utf-8") as f:
+        body = f.read().rstrip("\n")
+    return Response(f"{body}\n\nSitemap: {mailer.base_url(request)}/sitemap.xml\n",
+                    media_type="text/plain; charset=utf-8")
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap_xml(request: Request):
+    base = mailer.base_url(request)
+    urls = "".join(f"  <url><loc>{base}{path}</loc><priority>{prio}</priority></url>\n"
+                   for path, prio in _SITEMAP_PAGES)
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
+    return Response(xml, media_type="application/xml")
+
+
+# html=True also serves frontend/404.html for any path that matches no route or file.
 app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

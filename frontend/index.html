@@ -19,7 +19,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="__SITE__/og.jpg" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><defs><linearGradient id='s' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23FFFFFF'/><stop offset='.45' stop-color='%23BFC3CA'/><stop offset='.7' stop-color='%237E838C'/><stop offset='1' stop-color='%23E6E8EB'/></linearGradient></defs><rect width='40' height='40' rx='10' fill='%230A0A0B'/><circle cx='20' cy='20' r='10' fill='none' stroke='url(%23s)' stroke-width='1.8'/><path d='M27.07 8.6Q27.07 12.93 31.4 12.93Q27.07 12.93 27.07 17.26Q27.07 12.93 22.74 12.93Q27.07 12.93 27.07 8.6Z' fill='%23FFFFFF'/></svg>" />
-    <link href="./dist/output.css?v=mono2" rel="stylesheet" />
+    <link href="./dist/output.css?v=mono3" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
         rel="stylesheet" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -41,7 +41,7 @@
         .hover\:text-primary:hover { color: var(--accent) !important; }
         .focus\:ring-primary:focus { --tw-ring-color: rgba(var(--accent-rgb),1) !important; }
         .shadow-primary\/20 { --tw-shadow-color: rgba(var(--accent-rgb),.2) !important; }
-        /* Secondary: green var(--good) */
+        /* Secondary: "good" highlight var(--good) (silver, never green) */
         .text-secondary { color: var(--good) !important; }
         .bg-secondary { background-color: var(--good) !important; }
         .bg-secondary\/10 { background-color: rgba(var(--good-rgb),.1) !important; }
@@ -353,7 +353,7 @@
         .lp-nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
         .lp-nav-cta { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--lp-line); border-radius: 99px; color: var(--lp-ink); font-family: var(--font-ui); font-size: 12px; letter-spacing: .04em; padding: 9px 18px; cursor: pointer; transition: background .3s ease, color .3s ease, border-color .3s ease; }
         .lp-nav-cta .material-symbols-outlined { font-size: 14px; transition: transform .3s var(--ease-out); }
-        .lp-nav-cta:hover { background: var(--lp-cy); color: #052e2c; border-color: var(--lp-cy); }
+        .lp-nav-cta:hover { background: var(--lp-cy); color: #0B1220; border-color: var(--lp-cy); }
         .lp-nav-cta:hover .material-symbols-outlined { transform: translate(2px,-2px); }
         .lp-lang { background: none; border: 1px solid var(--lp-line); border-radius: 99px; color: var(--lp-mut); font-family: var(--font-ui); font-size: 12px; letter-spacing: .04em; padding: 9px 14px; cursor: pointer; transition: color .25s ease, border-color .25s ease; }
         .lp-lang:hover { color: var(--lp-cy); border-color: var(--lp-cy); }
@@ -393,7 +393,7 @@
         /* Accent words: same typeface, cyan gradient fill — no italics */
         .lp-h1 em, .lp-h2 em, .lp-final h2 em {
             font-style: normal; font-family: inherit; font-weight: inherit; letter-spacing: inherit;
-            background: linear-gradient(100deg, #D9DCE1 10%, #6ee9c8 90%);
+            background: linear-gradient(100deg, #D9DCE1 10%, #9FB3D9 90%);
             -webkit-background-clip: text; background-clip: text; color: transparent;
         }
         .lp-hero-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; flex-wrap: wrap; }
@@ -426,7 +426,7 @@
         }
         .lp-btn:hover { transform: translateY(-3px); }
         .lp-btn:active { transform: translateY(0) scale(.97); transition-duration: .1s; }
-        .lp-btn-primary { color: #052e2c; background: var(--lp-cy); box-shadow: 0 14px 38px -14px rgba(217,220,225,.6); }
+        .lp-btn-primary { color: #0B1220; background: var(--lp-cy); box-shadow: 0 14px 38px -14px rgba(217,220,225,.6); }
         .lp-btn-primary:hover { background: var(--lp-ink); color: #0a0b09; box-shadow: 0 22px 50px -16px rgba(236,233,226,.35); }
         .lp-btn-ghost { color: var(--lp-ink); background: transparent; border-color: var(--lp-line); }
         .lp-btn-ghost:hover { border-color: var(--lp-cy); color: var(--lp-cy); }
@@ -551,7 +551,7 @@
         #page-title { font-family: var(--font-ui); letter-spacing: -.02em; }
 
         /* ── AI copilot chat widget ── */
-        #agent-fab { position: fixed; right: 26px; bottom: 26px; z-index: 90; width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer; background: linear-gradient(135deg, #D9DCE1, #EDEEF0); color: #052e2c; display: flex; align-items: center; justify-content: center; box-shadow: 0 14px 38px -12px rgba(217,220,225,.7); transition: transform .35s var(--spring); }
+        #agent-fab { position: fixed; right: 26px; bottom: 26px; z-index: 90; width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer; background: linear-gradient(135deg, #D9DCE1, #EDEEF0); color: #0B1220; display: flex; align-items: center; justify-content: center; box-shadow: 0 14px 38px -12px rgba(217,220,225,.7); transition: transform .35s var(--spring); }
         #agent-fab:hover { transform: translateY(-3px) scale(1.05); }
         #agent-fab .material-symbols-outlined { font-size: 26px; }
         #agent-panel { position: fixed; right: 26px; bottom: 94px; z-index: 95; width: 390px; max-width: calc(100vw - 40px); height: 540px; max-height: 72vh; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: linear-gradient(160deg, rgba(20,20,23,.94), rgba(14,14,17,.92)); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); box-shadow: 0 30px 80px -30px rgba(0,0,0,.85); }
@@ -563,7 +563,7 @@
         .ag-head button:hover { color: #ece9e2; }
         #ag-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
         .ag-msg { max-width: 86%; padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
-        .ag-msg.user { align-self: flex-end; background: #D9DCE1; color: #052e2c; border-bottom-right-radius: 4px; font-weight: 500; }
+        .ag-msg.user { align-self: flex-end; background: #D9DCE1; color: #0B1220; border-bottom-right-radius: 4px; font-weight: 500; }
         .ag-msg.bot { align-self: flex-start; background: rgba(255,255,255,.06); color: #e5e2da; border: 1px solid rgba(255,255,255,.07); border-bottom-left-radius: 4px; }
         .ag-msg .ag-h { color: #D9DCE1; font-weight: 700; }
         .ag-msg .ag-hr { display: block; height: 1px; background: rgba(255,255,255,.14); margin: 5px 0; }
@@ -571,11 +571,11 @@
         .ag-foot { display: flex; gap: 8px; padding: 12px; border-top: 1px solid rgba(255,255,255,.08); flex-shrink: 0; }
         .ag-foot input { flex: 1; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; color: #ece9e2; font-size: 13px; padding: 10px 12px; outline: none; }
         .ag-foot input:focus { border-color: #D9DCE1; }
-        .ag-foot button { background: #D9DCE1; color: #052e2c; border: none; border-radius: 10px; padding: 0 16px; font-weight: 700; font-size: 13px; cursor: pointer; }
+        .ag-foot button { background: #D9DCE1; color: #0B1220; border: none; border-radius: 10px; padding: 0 16px; font-weight: 700; font-size: 13px; cursor: pointer; }
         .ag-foot button:disabled { opacity: .5; cursor: wait; }
 
         /* ── Creator avatars (initials fallback) ── */
-        .lp-ava { position: relative; width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #123f3d, #1c1a2e); border: 1px solid rgba(255,255,255,.16); overflow: hidden; }
+        .lp-ava { position: relative; width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1B2547, #1c1a2e); border: 1px solid rgba(255,255,255,.16); overflow: hidden; }
         .lp-ava::before { content: attr(data-init); font-family: var(--font-ui); font-size: 12px; letter-spacing: .04em; color: var(--lp-cy); }
         .lp-ava img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
         .lp-ava.xl { width: 92px; height: 92px; }
@@ -612,7 +612,7 @@
         .cp-head .cp-live { margin-left: auto; color: var(--lp-mut); }
         .cp-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
         .cp-msg { max-width: 88%; padding: 11px 14px; border-radius: 15px; font-family: var(--font-ui); font-size: 13px; line-height: 1.6; }
-        .cp-msg.u { align-self: flex-end; background: var(--lp-cy); color: #052e2c; font-weight: 500; border-bottom-right-radius: 4px; }
+        .cp-msg.u { align-self: flex-end; background: var(--lp-cy); color: #0B1220; font-weight: 500; border-bottom-right-radius: 4px; }
         .cp-msg.b { align-self: flex-start; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); color: var(--lp-ink); border-bottom-left-radius: 4px; }
         .cp-msg.b b { color: var(--lp-cy); font-weight: 600; }
         .cp-tool { align-self: flex-start; display: flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-size: 10.5px; letter-spacing: .04em; color: var(--lp-mut); padding: 0 4px; }
@@ -1417,7 +1417,7 @@
                 <span class="line stag s4" data-i18n="h1.l3">who actually sell</span>
             </h1>
             <div class="lp-hero-row stag s5">
-                <p class="lp-sub" data-i18n="hero.sub">Tell Lumio your budget and product — the AI engine picks the highest-GMV creator lineup from thousands of KOLs in seconds, and your built-in AI copilot runs the whole campaign from a chat. Stop guessing, start selling.</p>
+                <p class="lp-sub" data-i18n="hero.sub">Tell Lumio your budget and product — the AI engine picks the highest-GMV creator lineup from real Southeast Asian creators and your own roster in seconds, and your built-in AI copilot runs the whole campaign from a chat. Stop guessing, start selling.</p>
                 <div class="lp-cta-row">
                     <button class="lp-btn lp-btn-primary" onclick="enterApp()" data-i18n="cta.start">start optimizing free</button>
                     <button class="lp-btn lp-btn-ghost" onclick="enterDemo(this)" data-i18n="cta.demo">see live demo</button>
@@ -1447,7 +1447,7 @@
                     <div class="lp-row">
                         <span class="idx">01</span>
                         <h3 data-i18n="f1.h">Smart budget allocation</h3>
-                        <p data-i18n="f1.p">Enter your budget, category and target markets — the algorithm solves for the optimal lineup across thousands of creators, maximizing predicted GMV within your constraints.</p>
+                        <p data-i18n="f1.p">Enter your budget, category and target markets — the algorithm solves for the optimal lineup across your whole creator library, maximizing predicted GMV within your constraints.</p>
                         <span class="arr material-symbols-outlined">north_east</span>
                     </div>
                     <div class="lp-row">
@@ -3810,7 +3810,7 @@
                 'nav.cap': 'capabilities', 'nav.copilot': 'ai copilot', 'nav.how': 'how it works', 'nav.results': 'results', 'nav.pricing': 'pricing', 'nav.launch': 'launch console',
                 'kicker': 'Social commerce · 6 SEA markets · AI creator-optimization engine',
                 'h1.l1': 'Put every dollar', 'h1.l2': 'behind <em>the creators</em>', 'h1.l3': 'who actually sell',
-                'hero.sub': 'Tell Lumio your budget and product — the AI engine picks the highest-GMV creator lineup from thousands of KOLs in seconds, and your built-in AI copilot runs the whole campaign from a chat. Stop guessing, start selling.',
+                'hero.sub': 'Tell Lumio your budget and product — the AI engine picks the highest-GMV creator lineup from real Southeast Asian creators and your own roster in seconds, and your built-in AI copilot runs the whole campaign from a chat. Stop guessing, start selling.',
                 'cta.start': 'start optimizing free', 'cta.demo': 'see live demo',
                 'foot.scroll': 'scroll<br>to discover', 'foot.note': 'instant trial<br>© 2026',
                 'chip.gmv': 'avg. gmv lift', 'chip.solve': 'solve time', 'chip.stack': 'mega-stars to micro-kols',
@@ -3820,7 +3820,7 @@
                 'cw.note': 'Virtual creators for illustration — not real accounts. Lumio ranks the creators in your own library with the same engine.',
                 'sec2.num': '01 / capabilities', 'sec2.h': 'A decision engine<br><em>built to sell</em>',
                 'feat.sub': 'Not just a list of creators — a campaign brain that predicts outcomes, explains its reasoning, and lets you review results anytime.',
-                'f1.h': 'Smart budget allocation', 'f1.p': 'Enter your budget, category and target markets — the algorithm solves for the optimal lineup across thousands of creators, maximizing predicted GMV within your constraints.',
+                'f1.h': 'Smart budget allocation', 'f1.p': 'Enter your budget, category and target markets — the algorithm solves for the optimal lineup across your whole creator library, maximizing predicted GMV within your constraints.',
                 'f2.h': 'GMV prediction engine', 'f2.p': 'Estimates each creator\'s sales contribution from followers, engagement, fit and audience overlap — with a clear, explainable "why this creator".',
                 'f3.h': 'AI campaign copilot', 'f3.p': 'A full campaign is one chat away — ask in plain English or Chinese and the copilot picks your lineup, browses your creator library and reviews past campaigns for you.',
                 'f4.h': 'Aggressive / balanced / safe plans', 'f4.p': 'Generate three risk-profile plans in one click, auto-scaled by budget cap — choose confidently between pushing volume and playing it safe.',
@@ -3877,7 +3877,7 @@
                 'nav.cap': '功能', 'nav.copilot': 'AI 助手', 'nav.how': '工作原理', 'nav.results': '成效', 'nav.pricing': '价格', 'nav.launch': '进入控制台',
                 'kicker': '社交电商 · 东南亚 6 大市场 · AI 达人优化引擎',
                 'h1.l1': '把每一分预算', 'h1.l2': '都投给<em>真正能卖货</em>', 'h1.l3': '的达人',
-                'hero.sub': '告诉 Lumio 你的预算和商品——AI 引擎数秒内从数千位达人中选出 GMV 最高的达人阵容，内置 AI 投放助手，聊着天就能跑完整场投放。别再靠猜，开始卖货。',
+                'hero.sub': '告诉 Lumio 你的预算和商品——AI 引擎数秒内从真实的东南亚达人和你自己的达人库中选出 GMV 最高的阵容，内置 AI 投放助手，聊着天就能跑完整场投放。别再靠猜，开始卖货。',
                 'cta.start': '免费开始优化', 'cta.demo': '查看在线演示',
                 'foot.scroll': '向下滚动<br>探索更多', 'foot.note': '即刻试用<br>© 2026',
                 'chip.gmv': '平均 GMV 提升', 'chip.solve': '求解耗时', 'chip.stack': '头部到腰部达人 · 一网打尽',
@@ -3887,7 +3887,7 @@
                 'cw.note': '以上为虚拟达人示例，并非真实账号——Lumio 用同一套引擎为你达人库中的每位达人排序打分。',
                 'sec2.num': '01 / 核心能力', 'sec2.h': '一台<em>为卖货而生</em>的<br>决策引擎',
                 'feat.sub': '不止是一份达人名单——而是能预测结果、解释理由、随时复盘的投放大脑。',
-                'f1.h': '智能预算分配', 'f1.p': '输入预算、品类与目标市场，算法在数千位达人中求解最优阵容，在预算约束内最大化预测 GMV。',
+                'f1.h': '智能预算分配', 'f1.p': '输入预算、品类与目标市场，算法在你的整个达人库中求解最优阵容，在预算约束内最大化预测 GMV。',
                 'f2.h': 'GMV 预测引擎', 'f2.p': '基于粉丝量、互动率、契合度与受众重叠估算每位达人的销售贡献，并给出清晰可解释的"为什么选 TA"。',
                 'f3.h': 'AI 投放助手', 'f3.p': '一句话跑完一次投放：用中文或英文直接提问，助手帮你选出阵容、筛选达人库、复盘历史投放。',
                 'f4.h': '激进 / 均衡 / 稳健三套方案', 'f4.p': '一键生成三种风险偏好的方案，按预算上限自动缩放——放量或求稳，都选得安心。',
@@ -5639,7 +5639,7 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
 
         // ── Sales video: storyboard from the server, rendered here on a canvas ──
         const VID = { W: 720, H: 1280, board: null, photos: [], raf: 0, playing: false };
-        const VID_BG = [['#0B3B3A', '#06090B'], ['#3A1024', '#0A0608'], ['#1B1F4A', '#07080F'], ['#3D2A0B', '#0A0806']];
+        const VID_BG = [['#1B2547', '#06080F'], ['#2A2D35', '#08080A'], ['#1B1F4A', '#07080F'], ['#0F2A4A', '#05080D']];
         function loadVideoPhotos(input) {
             VID.photos.forEach(p => URL.revokeObjectURL(p.src));
             VID.photos = [];

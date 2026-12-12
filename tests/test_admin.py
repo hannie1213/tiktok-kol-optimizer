@@ -181,6 +181,7 @@ def test_status_reports_switches_without_leaking_secrets():
     d = r.json()
     assert d["payments"]["enabled"] is True and d["payments"]["prices"]["pro"] > 0
     assert d["email"]["enabled"] is False and d["database"] == "sqlite"
+    assert d["telegram"] == {"enabled": False} and d["ai_video"]["storage"] is False
     assert any("DEFAULT_TENANT" in p for p in d["launch_blockers"])     # test env bypasses auth
     assert KEY not in r.text and settings.JWT_SECRET not in r.text
     assert client.get("/admin/status").status_code == 403

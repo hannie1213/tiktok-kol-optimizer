@@ -33,7 +33,7 @@
   }
 
   .primary-gradient {
-    background: linear-gradient(135deg, #D9DCE1 0%, #FF0050 100%);
+    background: linear-gradient(135deg, #D9DCE1 0%, #7E8FB8 100%);
   }
 
   .material-symbols-outlined {
@@ -180,7 +180,7 @@
 
   .btn-primary {
     background: #D9DCE1;
-    color: #003d3b;
+    color: #0B1220;
   }
 
   .btn-primary:hover {
@@ -226,7 +226,7 @@
 
   .view-toggle button.active {
     background: #D9DCE1;
-    color: #003d3b;
+    color: #0B1220;
   }
 
   .contrib-bar {
@@ -280,7 +280,7 @@
   .plan-toggle-btn.active {
     background: #D9DCE1;
     border-color: #D9DCE1;
-    color: #003d3b;
+    color: #0B1220;
   }
 
   /* KOL detail modal */
@@ -340,8 +340,8 @@
     transition: width 0.5s ease;
   }
 
-  .demo-fill.female { background: #FF0050; }
-  .demo-fill.male { background: #3498db; }
+  .demo-fill.female { background: #C7CBD2; }
+  .demo-fill.male { background: #4A5F8F; }
 
   /* Tier chip */
   .tier-chip {
