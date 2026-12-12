@@ -28,7 +28,7 @@
 
         :root {
             --bg: #08080A; --panel: #0E0E11; --panel-b: rgba(var(--tint),.08);
-            --ink: #ece9e2; --mut: #8B8B93; --cy: #D9DCE1; --green: #EDEEF0; --red: #ff5c72; --amber: #f5b301;
+            --ink: #E6E8EB; --mut: #8B8B93; --cy: #D9DCE1; --green: #EDEEF0; --red: #ff5c72; --amber: #B9C6E4;
             --mono: var(--font-ui); --tint: 255,255,255; --cy-rgb: 217,220,225;
             --btn-bg: #EDEDEF; --btn-fg: #0A0A0B; --shadow: none;
             color-scheme: dark;
@@ -63,7 +63,7 @@
         .btn { font-family: var(--font-ui); font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--panel-b); background: transparent; color: var(--ink); cursor: pointer; transition: all .18s ease; }
         .btn:hover { border-color: var(--cy); color: var(--cy); }
         .btn.primary { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-fg); }
-        .btn.primary:hover { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-fg); box-shadow: -3px 3px 0 #E6E8EB, 3px -3px 0 #FE2C55; }
+        .btn.primary:hover { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-fg); box-shadow: -3px 3px 0 #E6E8EB, 3px -3px 0 #7E8FB8; }
         .btn.danger { color: var(--red); }
         .btn.danger:hover { border-color: var(--red); background: rgba(255,92,114,.08); }
         .btn:disabled { opacity: .45; cursor: not-allowed; }
@@ -105,7 +105,7 @@
         .email small:hover { color: var(--cy); }
         .chip { display: inline-block; font-family: var(--font-ui); font-size: 10.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; letter-spacing: .04em; }
         .chip.free { background: rgba(138,137,127,.15); color: #b5b3a9; }
-        .chip.pro  { background: rgba(255,0,80,.14); color: #ff6b93; }
+        .chip.pro  { background: rgba(120,140,200,.16); color: #B9C6E4; }
         .chip.team { background: rgba(191,195,202,.16); color: #c4b5fd; }
         .chip.demo { background: rgba(var(--cy-rgb),.1); color: var(--cy); }
         .row-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
@@ -114,7 +114,7 @@
         .empty { text-align: center; padding: 40px; color: var(--mut); font-size: 13px; }
 
         .chip.ok { background: rgba(110,139,194,.16); color: var(--ink); }
-        .chip.warn { background: rgba(199,203,210,.14); color: #ffd666; }
+        .chip.warn { background: rgba(199,203,210,.14); color: #E6E8EB; }
         .chip.bad { background: rgba(255,92,114,.14); color: #ffb3bf; }
         .chip.mute { background: rgba(138,137,127,.15); color: #b5b3a9; }
         .sub { display: block; font-family: var(--font-ui); font-size: 10px; color: var(--mut); margin-top: 3px; white-space: nowrap; }
@@ -128,7 +128,7 @@
         .status-item { font-size: 12.5px; line-height: 1.6; }
         .status-item b { display: block; font-family: var(--font-ui); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--mut); font-weight: 400; margin-bottom: 4px; }
         .status-item span.d { color: var(--mut); font-size: 11.5px; display: block; margin-top: 3px; }
-        .blockers { margin: 0 16px 16px; padding: 12px 14px; border-radius: 10px; background: rgba(199,203,210,.08); border: 1px solid rgba(199,203,210,.3); font-size: 12.5px; line-height: 1.7; color: #ffd666; }
+        .blockers { margin: 0 16px 16px; padding: 12px 14px; border-radius: 10px; background: rgba(199,203,210,.08); border: 1px solid rgba(199,203,210,.3); font-size: 12.5px; line-height: 1.7; color: #E6E8EB; }
         .blockers ul { margin: 4px 0 0 18px; }
         .kpi .v small { font-size: 13px; font-family: var(--font-ui); color: var(--mut); font-weight: 400; letter-spacing: 0; }
         .kpi.alert .v { color: var(--amber); }
@@ -802,6 +802,11 @@
                         : '未配置 SMTP：无邮箱验证、无自助找回密码、无付款通知'],
                 ['AI 助手', chip(st.copilot.enabled, '已开启', '未配置'),
                     st.copilot.enabled ? `模型 ${esc(st.copilot.model)}` : '未设置 DEEPSEEK_API_KEY'],
+                ['AI 视频', chip(st.ai_video && st.ai_video.enabled, '已开启', '未配置'),
+                    !(st.ai_video && st.ai_video.enabled) ? '未设置 REPLICATE_API_TOKEN'
+                        : `模型 ${esc(st.ai_video.model || '')}<br>` + (st.ai_video.storage ? '成片存放在对象存储（R2）' : '未设置 S3_*：成片存在服务器磁盘，重新部署后会丢失')],
+                ['Telegram 提醒', chip(st.telegram && st.telegram.enabled, '已开启', '未配置'),
+                    st.telegram && st.telegram.enabled ? '商家点“我已付款”时立即推送到 Telegram' : '未设置 TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID'],
                 ['安全', chip(st.rate_limiting && !st.billing_self_serve, '正常', '需检查'),
                     `限流：${st.rate_limiting ? '开' : '关'} · 付费套餐自助开通：${st.billing_self_serve ? '开（仅限演示！）' : '关'}`],
                 ['定时任务', chip(st.jobs && st.jobs.running && !st.jobs.last_error, '运行中', st.jobs && st.jobs.running ? '有错误' : '未运行'),

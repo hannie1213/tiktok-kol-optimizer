@@ -461,7 +461,7 @@ def audit(limit: int = 100):
 def status():
     """What is switched on, and what still blocks a public launch. Shows
     whether each secret is SET, never its value."""
-    from backend import aivideo, jobs, payments    # deferred: payments imports this module
+    from backend import aivideo, jobs, notify, objstore, payments    # deferred: payments imports this module
     from backend.db import engine
     copilot_key = bool(os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("AGENT_API_KEY"))
     return {
@@ -488,7 +488,11 @@ def status():
         "rate_limiting": settings.RATE_LIMIT_ENABLED,
         "jobs": jobs.status(),
         "ai_video": {"enabled": aivideo.enabled(), "model": aivideo.MODEL if aivideo.enabled() else None,
-                     "resolution": aivideo.RESOLUTION},
+                     "resolution": aivideo.RESOLUTION,
+                     # Without object storage, finished clips live on the container disk
+                     # and disappear on the next deploy.
+                     "storage": objstore.enabled()},
+        "telegram": {"enabled": notify.enabled()},
         "billing_self_serve": settings.BILLING_SELF_SERVE,
     }
 
