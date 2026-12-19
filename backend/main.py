@@ -23,6 +23,7 @@ import sys
 import time
 import uuid
 import contextvars
+from functools import cache
 from typing import Dict, List, Optional
 from fastapi import FastAPI, HTTPException, Query, Depends, Request
 from fastapi.encoders import jsonable_encoder
@@ -178,9 +179,9 @@ async def _capture_ui_lang(request, call_next):
 # cross-origin form posts.
 _CSP = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-    "font-src 'self' data: https://fonts.gstatic.com; "
+    "script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "font-src 'self'; "
     "img-src 'self' data: blob: https:; "
     "connect-src 'self'; "
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
@@ -785,14 +786,56 @@ def health():
     return {"status": "ok", "database": "ok"}
 
 
+@cache
+def _landing_preview() -> list:
+    """Fixed Beauty campaign examples, computed once per worker from the public seed.
+
+    Never call load_kols or build_algorithm_result here: both use a private
+    workspace, including its calibration history. No input comes from visitors.
+    """
+    kols = [_dict_to_kol(row) for row in tenancy.load_template_seed()
+            if row["category"] == "beauty" and row["country"] in VALID_COUNTRIES]
+    if not kols:
+        return []
+    kols, _ = shortlist_candidates(kols, compute_creator_score(kols))
+    preview = []
+    for budget in (1000, 2500, 5000, 7500, 10000):
+        # Bound first-request latency while keeping the actual overlap objective.
+        state, _, _ = tabu_search(kols, budget, max_iter=24, seed=42)
+        result = summarize_state(state, kols)
+        cost = round(result["total_cost"], 2)
+        gmv = round(result["total_gmv"], 2)
+        if not 0 < cost <= budget or not math.isfinite(gmv):
+            return []
+        preview.append({"budget": budget, "cost": cost, "gmv": gmv,
+                        "roi": round(gmv / cost, 4), "count": result["selected_count"]})
+    return preview
+
+
 @app.get("/app-config")
 def app_config():
-    """Public feature switches the frontend needs before anyone signs in."""
+    """Public feature switches, plan terms and anonymous campaign examples."""
     notice = repo.system_get("announcement")
-    from backend import agent
+    from backend import agent, aivideo, billing, payments
+    try:
+        preview = _landing_preview()
+    except Exception:
+        # A malformed seed should not break sign-in or the rest of the console.
+        log.exception("Could not build the landing page preview")
+        preview = []
     return {"email_enabled": mailer.enabled(),
             "ai_enabled": bool(agent._API_KEY),
+            "video_enabled": aivideo.enabled(),
             "billing_self_serve": settings.BILLING_SELF_SERVE,
+            "qr_enabled": payments.enabled(),
+            "plans": {key: {"monthly": payments.list_price(key, 1),
+                            "yearly": payments.list_price(key, 12),
+                            "seats": plan["seats"],
+                            "runs": plan["monthly_optimizations"],
+                            "chats": plan["monthly_agent_messages"],
+                            "videos": plan["monthly_ai_videos"]}
+                      for key, plan in billing.PLANS.items()},
+            "preview": preview,
             # Operator's site-wide notice (maintenance, new features); null when none.
             "announcement": {"id": notice["created_at"], "text": notice.get("text", ""),
                              "text_zh": notice.get("text_zh", ""), "level": notice.get("level", "info")}

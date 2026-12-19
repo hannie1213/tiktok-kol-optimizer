@@ -4,24 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lumio — Terms &amp; Privacy</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><defs><linearGradient id='s' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23FFFFFF'/><stop offset='.45' stop-color='%23BFC3CA'/><stop offset='.7' stop-color='%237E838C'/><stop offset='1' stop-color='%23E6E8EB'/></linearGradient></defs><rect width='40' height='40' rx='10' fill='%230A0A0B'/><circle cx='20' cy='20' r='10' fill='none' stroke='url(%23s)' stroke-width='1.8'/><path d='M27.07 8.6Q27.07 12.93 31.4 12.93Q27.07 12.93 27.07 17.26Q27.07 12.93 22.74 12.93Q27.07 12.93 27.07 8.6Z' fill='%23FFFFFF'/></svg>" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- One typeface system for the whole product: Manrope (Latin, digits) +
-         Noto Sans SC / 思源黑体 (Chinese). See --font-ui. -->
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="/lumio.svg" />
+    <link href="/fonts/fonts.css" rel="stylesheet" />
     <style>
-        :root { --font-ui: 'Manrope', 'Noto Sans SC', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+        :root { --font-ui: 'Inter', 'Noto Sans SC', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', sans-serif; }
         html, body, button, input, select, textarea { font-family: var(--font-ui); }
         body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 
-        :root { --bg: #0b0b0c; --card: #141416; --ink: #E6E8EB; --mut: #9A9AA2; --line: #26262a; --cy: #D9DCE1; }
+        :root { --bg: #fff; --card: #f6f5ff; --ink: #101127; --mut: #4d5268; --line: #e4e3f1; --cy: #503dcf; }
         * { box-sizing: border-box; }
         body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.75 var(--font-ui); }
-        main { max-width: 820px; margin: 0 auto; padding: 40px 16px 80px; }
+        main { max-width: 820px; margin: 0 auto; padding: 24px clamp(20px, 4vw, 36px) 80px; }
         a { color: var(--cy); }
-        header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
-        h1 { font-size: 28px; letter-spacing: -.02em; margin: 0; }
+        header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-bottom: 20px; margin-bottom: 40px; border-bottom: 1px solid var(--line); }
+        .logo { display: flex; gap: 8px; align-items: center; text-decoration: none; font-size: 24px; line-height: 1; letter-spacing: -.05em; font-weight: 740; color: var(--ink); }
+        h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.25; letter-spacing: -.033em; margin: 0; }
+        nav { margin: 22px 0; font-weight: 550; }
+        header > span { font-size: 14px; }
+        @media (max-width: 480px) { header > span a { display: none; } }
         h2 { font-size: 21px; margin: 48px 0 6px; padding-top: 24px; border-top: 1px solid var(--line); }
         h3 { font-size: 15px; margin: 24px 0 4px; }
         p, li { color: var(--mut); }
@@ -40,15 +40,16 @@
 <body>
 <main>
     <header>
-        <h1 data-zh="服务条款与隐私政策">Terms &amp; Privacy</h1>
+        <a class="logo" href="/"><img src="/lumio.svg" width="32" height="32" alt="">Lumio</a>
         <span><a href="./" data-zh="← 返回 Lumio">← Back to Lumio</a><button class="lang-btn" id="lang-btn" type="button" onclick="setLang(document.documentElement.lang === 'en' ? 'zh' : 'en')">中文</button></span>
     </header>
-    <p>Last updated: 26 November 2026</p>
-    <p class="zh">最后更新：2026 年 11 月 26 日</p>
+    <h1 data-zh="服务条款与隐私政策">Terms &amp; Privacy</h1>
+    <p>Updated 16 December 2026</p>
+    <p class="zh">更新于 2026 年 12 月 16 日</p>
     <nav><a href="#terms" data-zh="服务条款">Terms of Service</a><a href="#privacy" data-zh="隐私政策">Privacy Policy</a></nav>
 
     <p class="note">The English text is the authoritative version; the Chinese summaries are provided for convenience. Questions about either document can be sent through the WhatsApp / WeChat contact shown under <b>Plan &amp; Billing</b> in the console.</p>
-    <p class="zh note">以英文版本为准，中文内容为便于阅读提供的译文摘要。对任一文件有疑问，可通过控制台「套餐与账单」中显示的 WhatsApp / 微信联系方式联系我们。</p>
+    <p class="zh note">以英文版本为准，中文内容为便于阅读提供的译文摘要。对任一文件有疑问，可通过控制台「套餐与计费」中显示的 WhatsApp / 微信联系方式联系我们。</p>
 
     <h2 id="terms" data-zh="服务条款">Terms of Service</h2>
 
@@ -69,8 +70,8 @@
     <p class="zh">你上传的达人名单、报价、评分与投放结果归你所有。你确认自己有权上传这些数据，且不违反你与数据提供方的任何协议。我们仅为向你提供服务而使用这些数据。</p>
 
     <h3 data-zh="5. 套餐、配额与付款">5. Plans, quotas and payment</h3>
-    <p>The Free plan is free. Paid plans are sold in terms of 1, 3 or 12 months at the price shown in the console at the time you pay, in the currency shown there. You pay by scanning our QR code and submitting your transaction reference; the plan is activated once we have confirmed the payment, and returns to Free at the end of the term unless you renew. Monthly quotas reset on the first day of each calendar month (UTC) and unused quota does not roll over. You may downgrade to Free at any time; payments already made for the current term are non-refundable unless the law requires otherwise or we could not deliver the service.</p>
-    <p class="zh">免费版永久免费。付费套餐按 1 / 3 / 12 个月的周期出售，价格与币种以付款时控制台显示为准。你通过扫描我们的收款码付款并提交交易参考号，我们确认到账后开通；周期结束后如未续费将自动降回免费版。每月配额于每个自然月（UTC）首日重置，未用完的额度不结转。你可随时降级为免费版；除法律另有规定或我们未能提供服务外，当前周期已付费用不予退还。</p>
+    <p>The Free plan is free. Paid plans are sold in terms of 1, 3 or 12 months at the price shown in the console at the time you pay, in the currency shown there. Follow the instructions shown in Plan &amp; Billing. When QR payment is available, scan the code and submit your transaction reference. Otherwise contact us through the channels listed in the console. Access begins after payment confirmation and returns to Free at the end of the term unless you renew. Monthly quotas reset on the first day of each calendar month (UTC) and unused quota does not roll over. You may downgrade to Free at any time; payments already made for the current term are non-refundable unless the law requires otherwise or we could not deliver the service.</p>
+    <p class="zh">免费版永久免费。付费套餐按 1 / 3 / 12 个月的周期出售，价格与币种以付款时控制台显示为准。请按「套餐与计费」中的指引付款。支持扫码时，请扫码并提交交易参考号。否则可通过控制台列出的渠道与我们联系。我们确认到账后开通，周期结束后如未续费将自动降回免费版。每月配额于每个自然月（UTC）首日重置，未用完的额度不结转。你可随时降级为免费版；除法律另有规定或我们未能提供服务外，当前周期已付费用不予退还。</p>
 
     <h3 data-zh="6. 使用规范">6. Acceptable use</h3>
     <ul>
@@ -81,8 +82,8 @@
     <p class="zh">不得尝试访问其他商家的数据、探测或干扰服务、绕过配额与限流；不得上传违法内容或你无权处理的个人数据；未经书面同意不得转售或转发布本服务。</p>
 
     <h3 data-zh="7. 可用性、责任与终止">7. Availability, liability and termination</h3>
-    <p>The service is provided "as is", without warranties of any kind. To the extent the law allows, our total liability for any claim is limited to the fees you paid in the three months before the claim arose, and we are not liable for lost profits or indirect losses. You can delete your account at any time under Plan &amp; Billing → Account. We may suspend or close accounts that breach these terms.</p>
-    <p class="zh">服务按"现状"提供，不作任何形式的保证。在法律允许的范围内，我们对任何索赔的责任总额以索赔发生前三个月你已支付的费用为限，且不对利润损失或间接损失负责。你可随时在"套餐与账单 → 账号"中注销账号；对违反本条款的账号，我们可暂停或关闭。</p>
+    <p>The service is provided "as is", without warranties of any kind. To the extent the law allows, our total liability for any claim is limited to the fees you paid in the three months before the claim arose, and we are not liable for lost profits or indirect losses. You can delete your account at any time under Settings → Account. We may suspend or close accounts that breach these terms.</p>
+    <p class="zh">服务按"现状"提供，不作任何形式的保证。在法律允许的范围内，我们对任何索赔的责任总额以索赔发生前三个月你已支付的费用为限，且不对利润损失或间接损失负责。你可随时在"设置 → 账号"中注销账号；对违反本条款的账号，我们可暂停或关闭。</p>
 
     <h3 data-zh="8. 条款变更">8. Changes</h3>
     <p>We may update these terms as the service evolves. Material changes will be announced in the console before they take effect; continuing to use the service afterwards means you accept them.</p>
@@ -122,21 +123,20 @@
         <li><b>Video provider (Replicate)</b> receives the text and the optional product photo you submit for an AI video clip; finished clips may be stored with our object-storage provider (Cloudflare R2).</li>
         <li><b>Telegram</b>, if the operator has turned on payment alerts, receives the order number, plan, amount, reference and account email of an order you submit.</li>
         <li><b>Email delivery provider</b> that sends account emails (address verification, password resets, security and plan notices) to your address.</li>
-        <li><b>Font and script CDNs</b> (Google Fonts, Fontshare, cdnjs) that your browser contacts when loading the app, which exposes your IP address to them.</li>
     </ul>
-    <p class="zh">第三方处理方：AI 模型服务商（目前为 DeepSeek）——助手消息及回答所需的达人库摘要会发送给它以生成回复，请勿在助手中输入敏感个人信息；托管我们服务器与数据库的基础设施服务商；向你的邮箱发送账号邮件（邮箱验证、密码重置、安全与套餐通知）的邮件投递服务商；AI 视频服务商（Replicate）——接收你提交的视频描述及可选商品图，生成的视频可能存放在对象存储服务商（Cloudflare R2）；若运营者开启了付款提醒，Telegram 会收到你提交订单的订单号、套餐、金额、参考号和账号邮箱；以及浏览器加载应用时访问的字体/脚本 CDN（Google Fonts、Fontshare、cdnjs），它们会获知你的 IP 地址。</p>
+    <p class="zh">第三方处理方：AI 模型服务商（目前为 DeepSeek）——助手消息及回答所需的达人库摘要会发送给它以生成回复，请勿在助手中输入敏感个人信息；托管我们服务器与数据库的基础设施服务商；向你的邮箱发送账号邮件（邮箱验证、密码重置、安全与套餐通知）的邮件投递服务商；AI 视频服务商（Replicate）——接收你提交的视频描述及可选商品图，生成的视频可能存放在对象存储服务商（Cloudflare R2）；若运营者开启了付款提醒，Telegram 会收到你提交订单的订单号、套餐、金额、参考号和账号邮箱。</p>
 
     <h3 data-zh="你设备上的存储">Storage on your device</h3>
     <p>We use your browser's local storage to keep you signed in and remember your language. We do not use advertising or tracking cookies.</p>
     <p class="zh">我们使用浏览器本地存储保持登录状态并记住语言偏好，不使用广告或跟踪类 Cookie。</p>
 
     <h3 data-zh="保留与删除">Retention and deletion</h3>
-    <p>Your data is kept while your account exists. Deleting your account (Plan &amp; Billing → Account) permanently removes the account and its workspace data from the live database immediately; residual copies in backups expire on the backup rotation schedule. Demo sessions are deleted automatically. Technical logs are kept for a limited period.</p>
-    <p class="zh">账号存续期间我们保留你的数据。注销账号（套餐与账单 → 账号）会立即从线上数据库永久删除账号及其工作区数据，备份中的残留副本随备份轮换周期过期。演示会话自动删除。技术日志仅保留有限时间。</p>
+    <p>Your data is kept while your account exists. Deleting your account (Settings → Account) permanently removes the account and its workspace data from the live database immediately; residual copies in backups expire on the backup rotation schedule. Demo sessions are deleted automatically. Technical logs are kept for a limited period.</p>
+    <p class="zh">账号存续期间我们保留你的数据。注销账号（设置 → 账号）会立即从线上数据库永久删除账号及其工作区数据，备份中的残留副本随备份轮换周期过期。演示会话自动删除。技术日志仅保留有限时间。</p>
 
     <h3 data-zh="你的权利">Your choices</h3>
-    <p>You can export your creator library from the console, change your password, and delete your account at any time. To request access to, correction of, or deletion of anything else we hold about you, contact us through the channel shown under Plan &amp; Billing.</p>
-    <p class="zh">你可随时在控制台导出达人库、修改密码或注销账号。如需查阅、更正或删除我们持有的其他与你相关的信息，请通过"套餐与账单"中显示的联系方式联系我们。</p>
+    <p>You can export your workspace data in Settings, change your password, and delete your account at any time. To request access to, correction of, or deletion of anything else we hold about you, contact us through the channel shown under Plan &amp; Billing.</p>
+    <p class="zh">你可随时在控制台导出达人库、修改密码或注销账号。如需查阅、更正或删除我们持有的其他与你相关的信息，请通过"套餐与计费"中显示的联系方式联系我们。</p>
 
     <h3 data-zh="安全">Security</h3>
     <p>Passwords are hashed, sessions are signed tokens that are invalidated when you change your password, access to other merchants' data is blocked at the database-query level, and sign-in is rate limited. No system is perfectly secure; tell us promptly if you suspect unauthorised access to your account.</p>

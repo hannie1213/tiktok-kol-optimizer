@@ -1,0 +1,41 @@
+Inter and Manrope are unmodified Latin variable WOFF2 files distributed by
+@fontsource-variable/inter 5.3.2 and @fontsource-variable/manrope 5.3.2.
+See inter-OFL.txt and manrope-OFL.txt for copyright and license terms.
+
+Material Symbols Outlined
+Copyright 2026 Google LLC. All Rights Reserved.
+Licensed under Apache 2.0. See material-symbols-LICENSE.txt.
+
+Lumio uses a modified subset of material-symbols 0.51.0 from npm. Only the
+icons listed below and their ligatures are bundled. The optical size is
+fixed at 24 and the grade at 0. Weight and fill remain variable.
+
+To add an icon, include its name in the list below, including names used
+in JavaScript. From this directory, install FontTools with Brotli in a
+development environment and set ORIGINAL to the upstream WOFF2 path.
+The following commands rebuild this subset. The file_download ligature
+uses the download glyph.
+
+  glyphs=$(sed '1,/^Icons$/d' NOTICE.txt | tr ' ' '\n' | grep -v '^file_download$' | sed 's/.*/& &.fill/' | tr ' ' '\n' | paste -sd, -)
+  pyftsubset "$ORIGINAL" --text=0123456789abcdefghijklmnopqrstuvwxyz_ \
+    --glyphs="$glyphs" --ignore-missing-glyphs --glyph-names --no-layout-closure \
+    --flavor=woff2 --output-file=icons-subset.woff2
+  fonttools varLib.instancer icons-subset.woff2 opsz=24 GRAD=0 \
+    -o material-symbols-outlined.woff2
+
+Icons
+account_circle add add_photo_alternate ads_click analytics anchor api
+arrow_forward arrow_right auto_awesome auto_stories auto_videocam bar_chart
+bar_chart_4_bars bolt bookmark bookmark_add campaign casino category chat check
+check_circle chevron_left chevron_right close computer construction
+content_copy contract dark_mode database delete description download edit
+edit_note error event_upcoming expand_less expand_more extension fact_check
+file_download filter_list flag forum group group_add groups handshake help
+history home hourglass_top key language light_mode link lock logout mail
+manage_search mark_email_unread menu menu_book monitoring mop movie movie_edit
+newspaper north_east payments person person_add picture_as_pdf play_arrow
+price_check print progress_activity public push_pin qr_code_2 query_stats
+refresh restart_alt rocket_launch save schedule_send school science search send
+settings shield smart_display smart_toy storefront support_agent target
+touch_app translate travel_explore trending_up tune upload_file verified
+view_kanban view_list visibility visibility_off warning workspace_premium

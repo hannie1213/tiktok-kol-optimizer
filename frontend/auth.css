@@ -1,0 +1,97 @@
+/* The account dialog uses its own light palette in either console theme. */
+#auth-overlay {
+    --auth-primary: #5146ed;
+    --auth-muted: #5b6178;
+    --auth-stroke: #d4d7e2;
+    --teal: #4236ce;
+    color-scheme: light;
+    border: 0;
+    border-radius: 16px;
+    width: min(436px, calc(100vw - 28px));
+    max-width: none;
+    max-height: calc(100vh - 28px);
+    max-height: calc(100dvh - 28px);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: #fff;
+    color: #141629;
+    box-shadow: 0 18px 75px rgb(8 12 35 / 18%);
+    font: 400 14px/1.55 Inter, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+}
+#auth-overlay::backdrop {
+    background: rgb(12 15 37 / 58%);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+#auth-overlay [hidden] { display: none; }
+#auth-form { padding: 32px; overflow-wrap: anywhere; }
+#auth-form button, #auth-form input { font: inherit; }
+#auth-form button { font-weight: 600; color: #4236ce; border-radius: 5px; }
+#auth-form button:disabled { cursor: wait; }
+#auth-form :is(button, a):focus-visible { outline: 3px solid #8b84ff; outline-offset: 3px; }
+#auth-form .auth-brand { display: flex; align-items: center; gap: 8px; font-size: 23px; font-weight: 740; letter-spacing: -.05em; }
+#auth-form :is(#auth-close, #auth-reveal) {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    color: var(--auth-muted);
+    border-radius: 8px;
+}
+#auth-close { margin: -4px -9px -4px auto; }
+#auth-form :is(#auth-close, #auth-reveal):hover { background: #f2f1ff; color: #4236ce; }
+#auth-title { font-size: 26px; line-height: 1.25; margin-top: 26px; font-weight: 700; letter-spacing: -.035em; }
+#auth-sub { margin-top: 8px; color: var(--auth-muted); }
+#auth-form :is(#auth-sub, #auth-legal) a { font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+#auth-form .auth-field { margin-top: 18px; }
+#auth-form label { display: block; margin-bottom: 6px; font-weight: 550; }
+#auth-form input {
+    display: block;
+    padding: 0 13px;
+    width: 100%;
+    height: 46px;
+    color: #171a33;
+    background: #fff;
+    border: 1px solid var(--auth-stroke);
+    border-radius: 9px;
+    box-shadow: 0 1px 2px rgb(25 30 60 / 4%);
+    font-size: 15px;
+}
+#auth-form input::placeholder { color: #73788e; }
+#auth-form input:focus { border-color: var(--auth-primary); box-shadow: 0 0 0 3px #eeedff; outline: none; }
+#auth-form input[aria-invalid="true"] { border-color: #bf2157; }
+.auth-secret { position: relative; }
+#auth-form #auth-password { padding-right: 50px; }
+#auth-reveal { position: absolute; right: 3px; top: 3px; }
+#auth-password[type="password"] + #auth-reveal .auth-slash { display: none; }
+#auth-password::-ms-reveal { display: none; }
+#auth-forgot-row:not([hidden]) { display: block; margin: 6px 0 -5px auto; padding: 4px 0; font-size: 13px; }
+#auth-form :is(#auth-forgot-row, #auth-switch-btn):hover { text-decoration: underline; text-underline-offset: 2px; }
+#auth-error:not(:empty) { background: #fff1f6; color: #a21249; padding: 9px 12px; border-radius: 8px; font-size: 13px; margin-top: 16px; }
+#auth-form #auth-submit {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    margin-top: 22px;
+    padding: 9px 16px;
+    color: #fff !important;
+    background: var(--auth-primary) !important;
+    border-radius: 9px;
+    font-size: 15px;
+    box-shadow: 0 2px 4px rgb(81 70 237 / 15%) !important;
+    transform: none !important;
+}
+#auth-form #auth-submit::after { content: none; }
+#auth-form #auth-submit:enabled:hover { background: #4337d3 !important; }
+#auth-form #auth-submit:disabled { opacity: .75; }
+#auth-form #auth-switch-row { text-align: center; margin-top: 16px; color: var(--auth-muted); }
+#auth-switch-btn { padding: 4px 2px; }
+#auth-legal { margin-top: 20px; border-top: 1px solid #e9ebf3; padding-top: 16px; font-size: 12px; text-align: center; color: var(--auth-muted); }
+@media (max-width: 540px), (max-height: 580px) {
+    #auth-form { padding: 22px; }
+    #auth-form input { font-size: 16px; }
+    #auth-title { font-size: 23px; margin-top: 18px; }
+    #auth-form .auth-field { margin-top: 15px; }
+}
