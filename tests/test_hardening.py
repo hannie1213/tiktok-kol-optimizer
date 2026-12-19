@@ -200,6 +200,15 @@ def test_security_headers_and_health():
     assert r.headers.get("X-Request-ID")
 
 
+def test_site_scripts_styles_and_fonts_are_local():
+    csp = client.get("/").headers["Content-Security-Policy"]
+    directives = {name: set(values) for name, *values in
+                  (part.split() for part in csp.split(";") if part.strip())}
+    for name in ("script-src", "style-src", "font-src"):
+        assert "'self'" in directives[name]
+        assert directives[name] <= {"'self'", "'unsafe-inline'"}
+
+
 def test_oversized_request_is_rejected(monkeypatch):
     monkeypatch.setattr(settings, "MAX_UPLOAD_BYTES", 1024)
     big = b"name,country\n" + b"x" * 4096

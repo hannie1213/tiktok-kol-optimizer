@@ -1,0 +1,44 @@
+/* Local variable fonts. See the adjacent licenses and NOTICE.txt for sources. */
+@font-face {
+  font-family: 'Inter';
+  src: url('./inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  src: url('./manrope-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  src: url('./material-symbols-outlined.woff2') format('woff2');
+  font-weight: 100 700;
+  font-style: normal;
+  /* Keep ligature names hidden during the first load. */
+  font-display: block;
+}
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-size: 24px;
+  font-style: normal;
+  font-weight: 400;
+  font-feature-settings: 'liga', 'rlig';
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  text-rendering: optimizeLegibility;
+  white-space: nowrap;
+  direction: ltr;
+  display: inline-block;
+  width: 1em;
+  flex-shrink: 0;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}

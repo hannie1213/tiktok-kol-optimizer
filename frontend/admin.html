@@ -6,12 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Lumio · 运营后台</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><defs><linearGradient id='s' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23FFFFFF'/><stop offset='.45' stop-color='%23BFC3CA'/><stop offset='.7' stop-color='%237E838C'/><stop offset='1' stop-color='%23E6E8EB'/></linearGradient></defs><rect width='40' height='40' rx='10' fill='%230A0A0B'/><circle cx='20' cy='20' r='10' fill='none' stroke='url(%23s)' stroke-width='1.8'/><path d='M27.07 8.6Q27.07 12.93 31.4 12.93Q27.07 12.93 27.07 17.26Q27.07 12.93 22.74 12.93Q27.07 12.93 27.07 8.6Z' fill='%23FFFFFF'/></svg>" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- One typeface system for the whole product: Manrope (Latin, digits) +
-         Noto Sans SC / 思源黑体 (Chinese). See --font-ui. -->
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="/lumio.svg" />
+    <link href="/fonts/fonts.css" rel="stylesheet" />
     <script>
         (function () {
             var p = 'light';
@@ -21,7 +17,7 @@
         })();
     </script>
     <style>
-        :root { --font-ui: 'Manrope', 'Noto Sans SC', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+        :root { --font-ui: 'Inter', 'Noto Sans SC', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', sans-serif; }
         html, body, button, input, select, textarea { font-family: var(--font-ui); }
         body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
         .num, .kpi .v, td { font-variant-numeric: tabular-nums; }
@@ -36,7 +32,7 @@
         html[data-theme="light"] {
             --bg: #F4F5F8; --panel: #FFFFFF; --panel-b: rgba(18,20,26,.1);
             --ink: #12141A; --mut: #5A6170; --cy: #3A3D44; --green: #2A2D33; --red: #C92A2A; --amber: #5A5E66;
-            --tint: 18,20,26; --cy-rgb: 58,61,68; --btn-bg: #12141A; --btn-fg: #FFFFFF;
+            --tint: 18,20,26; --cy-rgb: 58,61,68; --btn-bg: #5544ed; --btn-fg: #FFFFFF;
             --shadow: 0 1px 2px rgba(16,24,40,.05), 0 12px 28px -20px rgba(16,24,40,.2);
             color-scheme: light;
         }
@@ -63,7 +59,7 @@
         .btn { font-family: var(--font-ui); font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--panel-b); background: transparent; color: var(--ink); cursor: pointer; transition: all .18s ease; }
         .btn:hover { border-color: var(--cy); color: var(--cy); }
         .btn.primary { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-fg); }
-        .btn.primary:hover { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-fg); box-shadow: -3px 3px 0 #E6E8EB, 3px -3px 0 #7E8FB8; }
+        .btn.primary:hover { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-fg); box-shadow: 0 4px 12px #5340d635; }
         .btn.danger { color: var(--red); }
         .btn.danger:hover { border-color: var(--red); background: rgba(255,92,114,.08); }
         .btn:disabled { opacity: .45; cursor: not-allowed; }
@@ -193,7 +189,7 @@
     <!-- ── Admin key gate ── -->
     <div id="gate">
         <div class="card">
-            <h1 style="display:flex;align-items:center;gap:10px"><svg class="lumio-mark" width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="amA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#BFC3CA"/><stop offset=".7" stop-color="#7E838C"/><stop offset="1" stop-color="#E6E8EB"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="#0A0A0B"/><rect x=".5" y=".5" width="39" height="39" rx="9.5" fill="none" stroke="url(#amA)" stroke-opacity=".55"/><circle cx="20" cy="20" r="10" fill="none" stroke="url(#amA)" stroke-width="1.6"/><path class="lumio-star" d="M27.07 8.6Q27.07 12.93 31.4 12.93Q27.07 12.93 27.07 17.26Q27.07 12.93 22.74 12.93Q27.07 12.93 27.07 8.6Z" fill="#FFFFFF"/><circle cx="12.6" cy="27.6" r=".9" fill="#FFFFFF" fill-opacity=".55"/></svg><span>运营后台</span></h1>
+            <h1 style="display:flex;align-items:center;gap:10px"><img src="/lumio.svg" width="30" height="30" alt="" style="vertical-align:middle"><span>运营后台</span></h1>
             <p>输入管理密钥（服务端环境变量 <code style="font-family: var(--font-ui);color:var(--cy)">ADMIN_KEY</code>）。密钥只保存在本浏览器的 sessionStorage。</p>
             <input id="key-input" type="password" placeholder="管理密钥" onkeydown="if(event.key==='Enter')login()" autofocus />
             <button class="btn primary" style="width:100%" onclick="login()">进入后台</button>
@@ -203,7 +199,7 @@
 
     <div class="wrap" id="app" style="display:none">
         <header class="top">
-            <div class="brand"><svg class="lumio-mark" width="26" height="26" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="amB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#BFC3CA"/><stop offset=".7" stop-color="#7E838C"/><stop offset="1" stop-color="#E6E8EB"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="#0A0A0B"/><rect x=".5" y=".5" width="39" height="39" rx="9.5" fill="none" stroke="url(#amB)" stroke-opacity=".55"/><circle cx="20" cy="20" r="10" fill="none" stroke="url(#amB)" stroke-width="1.6"/><path class="lumio-star" d="M27.07 8.6Q27.07 12.93 31.4 12.93Q27.07 12.93 27.07 17.26Q27.07 12.93 22.74 12.93Q27.07 12.93 27.07 8.6Z" fill="#FFFFFF"/><circle cx="12.6" cy="27.6" r=".9" fill="#FFFFFF" fill-opacity=".55"/></svg> Lumio<small>OPERATOR CONSOLE · <span id="last-sync">运营后台</span></small></div>
+            <div class="brand"><img src="/lumio.svg" width="26" height="26" alt="" style="vertical-align:middle"> Lumio<small>OPERATOR CONSOLE · <span id="last-sync">运营后台</span></small></div>
             <div class="top-actions">
                 <button class="btn" id="btn-theme" onclick="toggleTheme()" title="切换深色 / 浅色">◐ 浅色</button>
                 <button class="btn" id="btn-refresh" onclick="loadAll()">↻ 刷新</button>

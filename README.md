@@ -39,7 +39,7 @@ Prices are in Malaysian ringgit; optimizer budgets and GMV are in USD because th
 | AI copilot chats | 20 / month | 500 / month | Unlimited |
 | Team seats | 1 | 3 | 10 |
 
-Yearly terms cost 10 months. Pro has a 7-day free trial, and a referral gives both sides 30 extra days after the first payment. Payment is by scanning the operator's DuitNow QR code; the operator confirms each payment in the admin console (`/admin.html`), which activates the plan.
+Yearly terms cost 10 months. Pro has a 7-day free trial, and a referral gives both sides 30 extra days after the first payment. When the operator has uploaded a DuitNow QR code, sellers scan it and submit a payment reference. Otherwise they contact the operator via WhatsApp or WeChat. For QR orders, the operator confirms each payment in the admin console (`/admin.html`), which activates the plan.
 
 ---
 
@@ -54,9 +54,9 @@ pip install -r requirements.txt
 uvicorn backend.main:app --reload          # Windows: start_server.bat
 ```
 
-Open <http://localhost:8000/>, click **Launch console → Create one**. API docs are at <http://localhost:8000/docs> in development (switched off in production).
+Open <http://localhost:8000/>. Choose **Get started free** to register or **Try live demo** for a temporary workspace. The budget calculator on the homepage uses fixed examples from the public seed library, without accessing a workspace or consuming quota. API docs are at <http://localhost:8000/docs> in development (switched off in production).
 
-The front-end is a single `frontend/index.html` served by FastAPI. After changing Tailwind classes or `frontend/src/input.css`, rebuild the stylesheet with `npm ci && npm run build:css`.
+FastAPI serves `frontend/index.html` with `landing.js`, `landing.css`, `auth.css` and `console.css`. The font files and their licenses are in `frontend/fonts/`. Add new icon names to the Material Symbols subset as described in `NOTICE.txt`. After changing Tailwind classes or `frontend/src/input.css`, rebuild the stylesheet with `npm ci && npm run build:css`.
 
 ## Deploy
 
@@ -76,6 +76,8 @@ With `APP_ENV=production` the app refuses to start on an unsafe configuration (m
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Instant "a seller says they paid" alerts |
 
 ---
+
+Before accepting customers, verify the WhatsApp and WeChat handles in `PAY_CONTACT` in `frontend/index.html`. They are used for manual payments, QR payment support and account recovery when SMTP is unavailable. Test the email links, a trial, and order approval with your own configuration.
 
 ## How the optimizer works
 
@@ -122,6 +124,8 @@ tests/       pytest suite (isolated from production data)
 ```bash
 pytest tests/ --tb=short
 ```
+
+For an optional English and Chinese browser check, install the Python Playwright package and its Chromium browser, then run `python tools/check_site.py`. Set `CHROMIUM_PATH` to use an existing Chromium executable. This starts an isolated local API and checks the budget example, live demo, registration, yearly billing and cross-tab sign-out at phone and desktop widths.
 
 The suite covers the algorithms, scoring, every API area (auth and tenant isolation, billing and payments, workspaces, the Explore pool, admin), production hardening, full Chinese/English parity and the brand palette. GitHub Actions runs it on every push and pull request to `dev` and `master`.
 
