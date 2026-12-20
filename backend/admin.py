@@ -323,7 +323,7 @@ def workspace(email: str):
         },
         "pipeline": stages,
         "onboarding": collab.onboarding(tid),
-        "orders": [{k: o[k] for k in ("order_no", "plan", "months", "amount", "currency", "status",
+        "orders": [{k: o[k] for k in ("order_no", "plan", "months", "amount", "currency", "payment_method", "status",
                                       "reference", "created_at", "decided_at")}
                    for o in repo.orders_for_tenant(tid, limit=10)],
         # Who did what kind of thing, and when; never names of creators,

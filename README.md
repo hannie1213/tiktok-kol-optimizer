@@ -31,7 +31,7 @@ Lumio is an independent tool. It is not affiliated with, endorsed by or sponsore
 
 ## Plans
 
-Prices are in Malaysian ringgit; optimizer budgets and GMV are in USD because the site serves all of SEA.
+The catalog and TNG checkout use Malaysian ringgit. Operators can set separate Alipay prices in CNY. Optimizer budgets and GMV use USD.
 
 | | Free | Pro | Team |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Prices are in Malaysian ringgit; optimizer budgets and GMV are in USD because th
 | AI copilot chats | 20 / month | 500 / month | Unlimited |
 | Team seats | 1 | 3 | 10 |
 
-Yearly terms cost 10 months. Pro has a 7-day free trial, and a referral gives both sides 30 extra days after the first payment. When the operator has uploaded a DuitNow QR code, sellers scan it and submit a payment reference. Otherwise they contact the operator via WhatsApp or WeChat. For QR orders, the operator confirms each payment in the admin console (`/admin.html`), which activates the plan.
+Yearly terms cost 10 months. Pro has a 7-day free trial, and a referral gives both sides 30 extra days after the first payment. Sellers choose an enabled wallet (TNG or Alipay), scan its code and submit a payment reference or receipt. Otherwise they contact the operator via WhatsApp or WeChat. For QR orders, the operator confirms each payment in the admin console (`/admin.html`), which activates the plan.
 
 ---
 

@@ -265,6 +265,10 @@ class PaymentOrder(Base):
     months: Mapped[int] = mapped_column(Integer, default=1)
     amount: Mapped[float] = mapped_column(Float)
     currency: Mapped[str] = mapped_column(String(8), default="MYR")
+    # Null on historical orders from the former single-code checkout.
+    payment_method: Mapped[str | None] = mapped_column(String(12))
+    recipient: Mapped[str | None] = mapped_column(String(100))
+    qr_version: Mapped[str | None] = mapped_column(String(40))
     # pending → submitted → paid | rejected ; pending → expired | cancelled
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
     reference: Mapped[str] = mapped_column(String(64), nullable=True)
@@ -367,6 +371,9 @@ class ApiInterest(Base):
 # is (table, column, DDL type + default); the ADD COLUMN is skipped when the
 # column already exists so this is safe to run on every boot.
 _ADDED_COLUMNS = [
+    ("payment_orders", "payment_method", "VARCHAR(12)"),
+    ("payment_orders", "recipient", "VARCHAR(100)"),
+    ("payment_orders", "qr_version", "VARCHAR(40)"),
     ("usage_counters", "agent_messages", "INTEGER NOT NULL DEFAULT 0"),
     ("users", "email_verified", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("users", "lang", "VARCHAR(8) NOT NULL DEFAULT 'en'"),
@@ -416,29 +423,26 @@ class NewsItem(Base):
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
-def _migrate_added_columns():
+def _migrate_added_columns(conn):
     from sqlalchemy import inspect, text
-    inspector = inspect(engine)
+    inspector = inspect(conn)
     existing_tables = set(inspector.get_table_names())
-    with engine.begin() as conn:
-        for table, column, ddl in _ADDED_COLUMNS:
-            if table not in existing_tables:
-                continue
-            cols = {c["name"] for c in inspector.get_columns(table)}
-            if column not in cols:
-                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+    for table, column, ddl in _ADDED_COLUMNS:
+        if table not in existing_tables:
+            continue
+        cols = {c["name"] for c in inspector.get_columns(table)}
+        if column not in cols:
+            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
 
 
 def init_db():
-    if engine.dialect.name == "postgresql":
-        # Render starts multiple workers together. Serialize table creation on updates.
-        from sqlalchemy import text
-        with engine.begin() as conn:
+    with engine.begin() as conn:
+        if engine.dialect.name == "postgresql":
+            # Serialize both table and column migrations across Render workers.
+            from sqlalchemy import text
             conn.execute(text("SELECT pg_advisory_xact_lock(764221931)"))
-            Base.metadata.create_all(conn)
-    else:
-        Base.metadata.create_all(engine)
-    _migrate_added_columns()
+        Base.metadata.create_all(conn)
+        _migrate_added_columns(conn)
 
 
 init_db()

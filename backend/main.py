@@ -219,7 +219,7 @@ async def _harden(request: Request, call_next):
                     request.url.path, response.status_code, ms)
 
     h = response.headers
-    if request.url.path.startswith(('/admin/', '/api/connections')):
+    if request.url.path.startswith(('/admin/', '/api/connections', '/billing/pay-config', '/billing/orders')):
         h["Cache-Control"] = "no-store"
     h["X-Request-ID"] = rid
     h.setdefault("X-Content-Type-Options", "nosniff")

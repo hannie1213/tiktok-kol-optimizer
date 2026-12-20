@@ -1,12 +1,12 @@
 """
 QR-code payments — scan, pay, submit the reference, get activated.
 
-A static receiving QR (DuitNow / e-wallet / bank) cannot tell a server that
+A static receiving QR (TNG or Alipay) cannot tell a server that
 money arrived, so activation is confirmed by the operator. This module makes
 that one click instead of a chat conversation:
 
-  1. Merchant picks a plan and term → an order with a UNIQUE amount.
-     (A few sen are knocked off the price so no two open orders share an
+  1. Merchant picks a plan, term and payment method.
+     (For TNG a few sen are knocked off the price so no two open orders share an
      amount; the operator can then spot the payment in the wallet history
      by amount alone.)
   2. Merchant scans the QR, pays exactly that amount, and submits the
@@ -54,9 +54,10 @@ import random
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Literal, Optional
+from urllib.parse import quote
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -69,7 +70,9 @@ from backend.service_config import get_config
 router = APIRouter()
 log = logging.getLogger("kol.pay")
 
-_QR_KEY = "pay_qr"                        # system setting holding the uploaded image
+# The expired legacy "pay_qr" may be either wallet. Never relabel or serve it.
+Wallet = Literal["tng", "alipay"]
+_CURRENCIES = {"tng": "MYR", "alipay": "CNY"}
 _QR_MAX_BYTES = 2 * 1024 * 1024
 _QR_TYPES = {b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg", b"RIFF": "image/webp"}
 _PENDING_TTL = timedelta(hours=24)       # unpaid orders lapse after this
@@ -82,8 +85,8 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _qr() -> Optional[dict]:
-    doc = repo.system_get(_QR_KEY)
+def _qr(method: Wallet) -> Optional[dict]:
+    doc = repo.system_get("pay_qr." + method)
     return doc if doc and doc.get("data") else None
 
 
@@ -92,7 +95,7 @@ def payee():
 
 
 def enabled() -> bool:
-    return _qr() is not None
+    return any(_qr(method) for method in _CURRENCIES)
 
 
 def _sniff(data: bytes) -> Optional[str]:
@@ -102,7 +105,8 @@ def _sniff(data: bytes) -> Optional[str]:
     return None
 
 
-def store_qr(data: bytes) -> dict:
+def store_qr(data: bytes, method: Wallet = "tng", recipient: str = "",
+             monthly_fen: Optional[dict] = None) -> dict:
     """Validate and save the receiving QR image (used by the admin upload)."""
     if not data:
         raise HTTPException(status_code=422, detail="The file is empty.")
@@ -112,8 +116,12 @@ def store_qr(data: bytes) -> dict:
     if not mime:
         raise HTTPException(status_code=422, detail="Upload a PNG, JPEG or WebP image.")
     now = _now().isoformat()
-    repo.system_set(_QR_KEY, {"mime": mime, "data": base64.b64encode(data).decode("ascii"),
-                              "size": len(data), "updated_at": now}, now)
+    if method == "alipay" and not monthly_fen:
+        raise HTTPException(422, "请先设置支付宝人民币价格。")
+    repo.system_set("pay_qr." + method, {
+        "mime": mime, "data": base64.b64encode(data).decode("ascii"), "size": len(data),
+        "updated_at": now, "recipient": recipient, "monthly_fen": monthly_fen,
+    }, now)
     return {"mime": mime, "size": len(data), "updated_at": now}
 
 
@@ -121,6 +129,24 @@ def list_price(plan: str, months: int) -> float:
     """Price of a term in the payment currency, before the uniqueness discount.
     A year is billed as 10 months."""
     return round(PLANS[plan]["price_myr"] * (10 if months == 12 else months), 2)
+
+
+def _prices(method: Wallet, qr: dict) -> dict:
+    # Only integer fen are persisted. No exchange rate or random discount for Alipay.
+    return {pid: {str(m): (qr["monthly_fen"][pid] * (10 if m == 12 else m) / 100
+                          if method == "alipay" else list_price(pid, m))
+                  for m in TERMS}
+            for pid, p in PLANS.items() if p["price_myr"] > 0}
+
+
+def _fen(value: str) -> int:
+    if not re.fullmatch(r"[0-9]{1,6}(?:[.][0-9]{1,2})?", value):
+        raise HTTPException(422, "请填写人民币月价，最多 6 位整数和 2 位小数。")
+    whole, _, fraction = value.partition(".")
+    amount = int(whole) * 100 + int(fraction.ljust(2, "0"))
+    if amount <= 0:
+        raise HTTPException(422, "人民币月价必须大于 0。")
+    return amount
 
 
 def _unique_amount(plan: str, months: int) -> float:
@@ -146,7 +172,8 @@ def _expire_stale():
 def _public(o: dict) -> dict:
     """An order as its owner sees it."""
     return {k: o[k] for k in ("order_no", "plan", "months", "amount", "currency", "status",
-                              "reference", "note", "created_at", "submitted_at", "decided_at")} | {
+                              "reference", "note", "created_at", "submitted_at", "decided_at",
+                              "payment_method", "recipient", "qr_version")} | {
         "plan_name": PLANS.get(o["plan"], {}).get("name", o["plan"])}
 
 
@@ -161,6 +188,8 @@ def _own_order(order_no: str, tenant_id: str) -> dict:
 class OrderRequest(BaseModel):
     plan: str = Field(..., max_length=16)
     months: int = 1
+    payment_method: Wallet = "tng"
+    qr_version: Optional[str] = Field(None, max_length=40)
 
 
 class SubmitRequest(BaseModel):
@@ -169,22 +198,30 @@ class SubmitRequest(BaseModel):
 
 @router.get("/billing/pay-config")
 def pay_config(_t: str = Depends(require_tenant)):
-    on = enabled()
+    methods = {}
+    for method, currency in _CURRENCIES.items():
+        if qr := _qr(method):
+            methods[method] = {
+                "currency": currency, "payee": qr.get("recipient") or (payee() if method == "tng" else None),
+                "qr_image": f"/billing/pay-qr?method={method}&version={quote(qr['updated_at'])}",
+                "version": qr["updated_at"], "prices": _prices(method, qr),
+            }
+    # Single-code clients may only use the MYR checkout.
+    tng = methods.get("tng", {})
     return {
-        "enabled": on,
-        "qr_image": "/billing/pay-qr" if on else None,
-        "payee": payee() or None,
-        "currency": settings.PAY_CURRENCY,
-        "terms": list(TERMS),
-        "prices": {pid: {str(m): list_price(pid, m) for m in TERMS}
-                   for pid, p in PLANS.items() if p["price_myr"] > 0} if on else {},
+        "enabled": bool(methods), "methods": methods,
+        "qr_image": "/billing/pay-qr" if tng else None,
+        "payee": tng.get("payee"), "currency": "MYR",
+        "terms": list(TERMS), "prices": tng.get("prices", {}),
     }
 
 
 @router.get("/billing/pay-qr")
-def pay_qr(_t: str = Depends(require_tenant)):
-    """The receiving QR image. Signed-in accounts only, never cached by shared caches."""
-    qr = _qr()
+def pay_qr(method: Wallet = "tng", version: Optional[str] = None, _t: str = Depends(require_tenant)):
+    """Never mix a new recipient or price with a previously opened checkout."""
+    qr = _qr(method)
+    if qr and version and version != qr["updated_at"]:
+        raise HTTPException(409, "Payment details changed. Reopen checkout.")
     if not qr:
         raise HTTPException(status_code=404, detail="Scan-to-pay is not set up.")
     return Response(base64.b64decode(qr["data"]), media_type=qr.get("mime") or "image/png",
@@ -195,8 +232,12 @@ def pay_qr(_t: str = Depends(require_tenant)):
 def create_order(req: OrderRequest, tenant_id: str = Depends(require_owner)):
     """Start a payment. Asking again for the same plan and term returns the
     order already open, so reopening the dialog doesn't change the amount."""
-    if not enabled():
+    method = req.payment_method
+    qr = _qr(method)
+    if not qr:
         raise HTTPException(status_code=503, detail="QR payment is not available right now — contact us to upgrade.")
+    if req.qr_version is not None and req.qr_version != qr["updated_at"]:
+        raise HTTPException(409, "Payment details changed. Reopen checkout.")
     if req.plan not in PLANS or PLANS[req.plan]["price_myr"] <= 0:
         raise HTTPException(status_code=422, detail=f"Unknown paid plan: {req.plan}")
     if req.months not in TERMS:
@@ -210,7 +251,9 @@ def create_order(req: OrderRequest, tenant_id: str = Depends(require_owner)):
     open_orders = [o for o in repo.orders_for_tenant(tenant_id) if o["status"] in repo.ORDER_OPEN]
     for o in open_orders:
         if o["plan"] == req.plan and o["months"] == req.months:
-            return _public(o)
+            if o["status"] == "submitted" or (o["payment_method"] == method and o["qr_version"] == qr["updated_at"]):
+                return _public(o)
+            raise HTTPException(409, "Review the existing order before changing payment method.")
     if len(open_orders) >= _MAX_OPEN_ORDERS:
         raise HTTPException(status_code=409,
                             detail="You already have payments in progress — finish or cancel one first.")
@@ -218,8 +261,11 @@ def create_order(req: OrderRequest, tenant_id: str = Depends(require_owner)):
 
     order = repo.order_create(
         order_no=_order_no(), tenant_id=tenant_id, email=user["email"], plan=req.plan,
-        months=req.months, amount=_unique_amount(req.plan, req.months),
-        currency=settings.PAY_CURRENCY, status="pending", created_at=_now().isoformat())
+        months=req.months, payment_method=method, qr_version=qr["updated_at"],
+        recipient=qr.get("recipient") or (payee()[:100] if method == "tng" else None),
+        amount=(_unique_amount(req.plan, req.months) if method == "tng"
+                else _prices(method, qr)[req.plan][str(req.months)]),
+        currency=_CURRENCIES[method], status="pending", created_at=_now().isoformat())
     log.info("order created %s plan=%s months=%s", order["order_no"], req.plan, req.months)
     return _public(order)
 
@@ -310,28 +356,46 @@ class RejectRequest(BaseModel):
 
 
 @router.get("/admin/pay-qr", dependencies=[Depends(_require_admin)])
-def admin_qr_info():
+def admin_qr_info(method: Wallet = "tng"):
     """Whether a QR code is uploaded (and the image itself for the console preview)."""
-    qr = _qr()
+    qr = _qr(method)
     if not qr:
         return {"uploaded": False}
     return {"uploaded": True, "mime": qr.get("mime"), "size": qr.get("size"),
+            "recipient": qr.get("recipient", ""), "prices": _prices(method, qr),
             "updated_at": qr.get("updated_at"),
             "data_url": f"data:{qr.get('mime') or 'image/png'};base64,{qr['data']}"}
 
 
 @router.post("/admin/pay-qr", dependencies=[Depends(_require_admin)])
-async def admin_qr_upload(request: Request, file: UploadFile = File(...)):
-    data = await file.read(_QR_MAX_BYTES + 1)
-    info = store_qr(data)
-    _audit(request, "pay.qr_upload", "", f"{info['mime']} {info['size']} bytes")
+async def admin_qr_upload(request: Request, method: Wallet = "tng", file: Optional[UploadFile] = File(None),
+                          recipient: str = Form(""), pro: str = Form(""), team: str = Form("")):
+    recipient = recipient.strip()
+    if method == "alipay" and not recipient:
+        raise HTTPException(422, "请填写支付宝收款人。")
+    if method == "tng":
+        recipient = ""  # TNG uses the existing encrypted payee setting.
+    if len(recipient) > 100 or (recipient and not recipient.isprintable()) or any(c in recipient for c in "<>"):
+        raise HTTPException(422, "请检查收款人名称。")
+    prices = {"pro": _fen(pro.strip()), "team": _fen(team.strip())} if method == "alipay" else None
+    if file is not None:
+        data = await file.read(_QR_MAX_BYTES + 1)
+    else:
+        if method == "tng":
+            raise HTTPException(422, "请选择 TNG 收款码图片。")
+        previous = _qr(method)
+        if not previous:
+            raise HTTPException(422, "请先上传收款码。")
+        data = base64.b64decode(previous["data"])
+    info = store_qr(data, method, recipient, prices)
+    _audit(request, "pay.qr_upload", method, f"{info['mime']} {info['size']} bytes")
     return {"status": "ok", **info}
 
 
 @router.delete("/admin/pay-qr", dependencies=[Depends(_require_admin)])
-def admin_qr_delete(request: Request):
-    repo.system_set(_QR_KEY, None)
-    _audit(request, "pay.qr_delete")
+def admin_qr_delete(request: Request, method: Wallet = "tng"):
+    repo.system_set("pay_qr." + method, None)
+    _audit(request, "pay.qr_delete", method)
     return {"status": "ok"}
 
 

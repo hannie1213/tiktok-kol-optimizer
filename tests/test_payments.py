@@ -242,3 +242,55 @@ def test_qr_upload_rejects_non_images_and_needs_the_admin_key():
     assert big.status_code == 413
     assert client.post("/admin/pay-qr", files={"file": ("qr.png", PNG, "image/png")}).status_code == 403
     assert client.delete("/admin/pay-qr").status_code == 403
+
+
+def test_dual_wallet_checkout_and_retired_codes():
+    """The old unlabelled image never becomes a TNG or an Alipay code."""
+    _, headers, _ = _register()
+    ali = '/admin/pay-qr?method=alipay'
+    prices = dict(pro='49.95', team='155', recipient='Test Merchant')
+    file = {'file': ('alipay.png', PNG, 'image/png')}
+    try:
+        repo.system_set('pay_qr', {'data': 'b2xk'})
+        assert client.delete('/admin/pay-qr?method=tng', headers=ADMIN).is_success
+        assert not payments.enabled()
+        assert client.get('/billing/pay-qr', headers=headers).status_code == 404
+        assert client.post(ali, files=file, headers=ADMIN).status_code == 422
+        for value in ('-1', '0', '1.234', '1e6', 'NaN', 'inf'):
+            assert client.post(ali, data=dict(prices, pro=value), files=file, headers=ADMIN).status_code == 422
+        assert client.post(ali, data=prices, files=file).status_code == 403
+        assert client.post(ali, data=prices, files=file, headers=ADMIN).is_success
+        config = client.get('/billing/pay-config', headers=headers).json()
+        assert config['enabled'] and set(config['methods']) == {'alipay'}
+        assert config['qr_image'] is None
+        cfg = config['methods']['alipay']
+        assert cfg['currency'] == 'CNY' and cfg['payee'] == 'Test Merchant'
+        assert cfg['prices']['pro'] == {'1':49.95, '3':149.85, '12':499.5}
+        assert client.get(cfg['qr_image'], headers=headers).content == PNG
+        assert client.post('/billing/orders', json={'plan':'pro'}, headers=headers).status_code == 503
+        payments.store_qr(PNG)
+        both = client.get('/billing/pay-config', headers=headers).json()['methods']
+        assert both['tng']['currency'] == 'MYR' and both['tng']['qr_image'] != cfg['qr_image']
+        body = dict(plan='pro', months=3, payment_method='alipay', qr_version=cfg['version'])
+        o = client.post('/billing/orders', json=dict(body, amount=1, currency='MYR'), headers=headers).json()
+        assert o['payment_method']=='alipay' and o['currency']=='CNY' and o['amount']==149.85
+        assert o['recipient']=='Test Merchant'
+        assert client.post('/billing/orders', json=body, headers=headers).json()['order_no']==o['order_no']
+        assert client.post('/billing/orders', json=dict(body,payment_method='other'), headers=headers).status_code==422
+        assert client.post(ali, data=dict(prices,pro='65'), headers=ADMIN).is_success
+        assert client.get(cfg['qr_image'], headers=headers).status_code == 409
+        assert client.post('/billing/orders', json=body, headers=headers).status_code == 409
+        assert client.get(ali, headers=ADMIN).json()['prices']['pro']['1']==65
+        assert client.delete(ali,headers=ADMIN).is_success
+        assert client.get(cfg['qr_image'], headers=headers).status_code == 404
+        assert client.get(both['tng']['qr_image'], headers=headers).is_success
+        # A person who already paid can still submit after the wallet is retired.
+        no = o['order_no']
+        assert client.post(f'/billing/orders/{no}/submit', json=dict(reference=_ref()),headers=headers).is_success
+        paid = client.post(f'/admin/orders/{no}/confirm',headers=ADMIN).json()['order']
+        assert paid['amount']==149.85 and paid['currency']=='CNY' and paid['payment_method']=='alipay'
+        assert _order(headers)['payment_method']=='tng'
+    finally:
+        repo.system_set('pay_qr',None)
+        repo.system_set('pay_qr.alipay',None)
+        payments.store_qr(PNG)

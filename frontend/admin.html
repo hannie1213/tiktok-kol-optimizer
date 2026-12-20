@@ -215,19 +215,23 @@
             </section>
 
             <section id="system" hidden>
-                <div class="card panel" id="qr-card">
-                    <i class="material-symbols-outlined qr-icon" aria-hidden="true">qr_code_2</i>
-                    <img id="qr-preview" alt="收款码预览" style="display:none">
-                    <div>
-                        <h2>收款码 <span id="qr-state" class="chip mute">读取中…</span></h2>
-                        <p class="note">上传 DuitNow 或 TNG 收款码，支持 2 MB 以内的 PNG、JPG 或 WebP。商家扫码付款后，请在「付款订单」核对到账记录。</p>
-                        <div id="payee-info" class="note"></div>
-                        <div id="payee-control" data-service="payment"></div>
-                    </div>
-                    <input id="qr-file" type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="uploadQr(this)">
-                    <button class="btn primary" id="qr-upload" onclick="document.getElementById('qr-file').click()"><i class="material-symbols-outlined" aria-hidden="true">upload_file</i>上传 / 更换</button>
-                    <button class="btn danger" id="qr-del" style="display:none" onclick="deleteQr()">删除</button>
+                <div class="section-head">
+                    <h2>扫码收款</h2><span class="note" id="qr-state" role="status">读取中…</span>
                 </div>
+                <div id="qr-card">
+                    <article class="card panel" id="wallet-tng">
+                        <header class="panel-head"><h2>TNG eWallet <small>MYR</small></h2><span class="chip mute">读取中…</span></header>
+                        <div id="payee-info" class="note"></div>
+                        <div class="wallet-info"></div>
+                        <div class="form-row"><button class="btn primary" data-wallet="tng" disabled>上传收款码</button><div id="payee-control"></div></div>
+                    </article>
+                    <article class="card panel" id="wallet-alipay">
+                        <header class="panel-head"><h2>支付宝 <small>CNY</small></h2><span class="chip mute">读取中…</span></header>
+                        <div class="wallet-info"></div>
+                        <div class="form-row"><button class="btn primary" data-wallet="alipay" disabled>设置支付宝</button></div>
+                    </article>
+                </div>
+                <p class="note">仅展示已启用的收款码。旧版单码已停用。请在「付款订单」核对钱包、币种和实际到账金额再开通套餐。</p>
                 <div class="blockers" id="blockers" style="display:none"></div>
                 <div class="section-head">
                     <h2>外部服务</h2>
@@ -331,6 +335,28 @@
     </div>
 
     <dialog id="drawer" aria-label="工作区详情"></dialog>
+    <dialog id="wallet-dialog" class="card" aria-labelledby="wallet-title">
+        <form id="wallet-form">
+            <header class="panel-head"><h2 id="wallet-title"></h2>
+                <button class="btn icon" type="button" data-wallet-close aria-label="关闭"><i class="material-symbols-outlined">close</i></button>
+            </header>
+            <p class="note">上传可由付款人输入金额的收款码。请先扫码核对收款人和币种，勿上传付款码或登录码。支持 2 MB 以内的 PNG、JPG 或 WebP。</p>
+            <img id="wallet-preview" alt="待保存的收款码" hidden>
+            <label><span id="wallet-file-label"></span><input id="wallet-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+            <fieldset id="cny-settings">
+                <label>支付宝收款人（与扫码结果一致）<input name="recipient" maxlength="100" required></label>
+                <div class="wallet-prices">
+                    <label>Pro 月价（元）<input type="number" name="pro" inputmode="decimal" min="0.01" max="999999.99" step="0.01" required></label>
+                    <label>Team 月价（元）<input type="number" name="team" inputmode="decimal" min="0.01" max="999999.99" step="0.01" required></label>
+                </div>
+                <p class="note" id="wallet-totals"></p>
+            </fieldset>
+            <p class="err" id="wallet-error" role="alert"></p>
+            <footer><button class="btn danger" type="button" id="wallet-delete">移除收款码</button>
+                <button class="btn" type="button" data-wallet-close>取消</button>
+                <button class="btn primary" type="submit" id="wallet-save">保存并启用</button></footer>
+        </form>
+    </dialog>
     <dialog id="service-dialog" class="card" aria-labelledby="service-title">
         <form id="service-form" method="dialog" autocomplete="off">
             <header class="panel-head">
@@ -407,7 +433,7 @@
             }
         });
 
-        function showSection() {
+        function showSection(refreshOrders = true) {
             const current = links.find(a => a.hash === location.hash) || links[0];
             for (const link of links) {
                 byId(link.hash.slice(1)).hidden = link !== current;
@@ -417,6 +443,8 @@
             setMenu(false);
             closeWs();
             byId('service-dialog').close();
+            byId('wallet-dialog').close();
+            if (KEY && refreshOrders && current.hash === '#orders') loadAll(true);
             byId('page-title').textContent = current.dataset.title;
             if (KEY) byId('page-title').focus({preventScroll: true});
             window.scrollTo(0, 0);
@@ -466,7 +494,7 @@
                 document.getElementById('gate').style.display = 'none';
                 document.getElementById('app').style.display = '';
                 byId('key-input').value = '';
-                showSection();
+                showSection(false);
                 loadAll();
             } catch (e) {
                 const err = document.getElementById('gate-err');
@@ -486,7 +514,7 @@
             document.getElementById('app').style.display = 'none';
             closeWs();
             servicePanel.reset();
-            byId('qr-preview').removeAttribute('src');
+            walletPanel.reset();
             setMenu(false);
             byId('gate').style.display = '';
             byId('key-input').focus();
@@ -523,7 +551,7 @@
                 renderStatus(st);
                 renderAudit(au.entries);
                 renderGrowth(gr);
-                loadPool(); loadAnnouncement(); loadNewsAdmin(); loadQr();
+                loadPool(); loadAnnouncement(); loadNewsAdmin(); walletPanel.load();
                 const pending = ov.pending_orders ?? 0;
                 byId('pending-badge').textContent = pending;
                 byId('pending-badge').hidden = !pending;
@@ -565,7 +593,7 @@
             const el = document.activeElement;
             const busy = el && ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)
                 || document.querySelector('#users:not([hidden]) .manage-row:not([hidden])') || byId('btn-refresh').disabled
-                || byId('service-dialog').open || servicePanel.busy;
+                || byId('service-dialog').open || servicePanel.busy || byId('wallet-dialog').open || walletPanel.busy;
             if (KEY && !document.hidden && !busy && document.getElementById('app').style.display !== 'none') loadAll(true);
         }, 60000);
 
@@ -715,7 +743,7 @@
                 ${d.members.map(m => `<div class="drow"><div>${esc(m.email)} ${m.email_verified ? '' : '<span>· 未验证</span>'}</div><span>${m.role === 'member' ? '成员' : '所有者'} · ${fmtDate(m.joined_at)}</span></div>`).join('')}
                 ${d.pending_invites.map(e => `<div class="drow"><div>${esc(e)}</div><span>邀请待接受</span></div>`).join('')}
                 <h4>最近订单</h4>
-                ${d.orders.length ? d.orders.map(o => `<div class="drow"><div>${esc(o.order_no)} · ${esc(PLAN_NAMES[o.plan] || o.plan)} × ${o.months} 个月</div><span>${esc(o.currency)} ${Number(o.amount).toFixed(2)} · ${esc((ORDER_STATUS[o.status] || [o.status])[0])}</span></div>`).join('') : '<p style="font-size:12.5px;color:var(--mut)">没有订单。</p>'}
+                ${d.orders.length ? d.orders.map(o => `<div class="drow"><div>${esc(o.order_no)} · ${esc(PLAN_NAMES[o.plan] || o.plan)} × ${o.months} 个月</div><span>${walletPanel.label(o.payment_method)} · ${esc(o.currency)} ${Number(o.amount).toFixed(2)} · ${esc((ORDER_STATUS[o.status] || [o.status])[0])}</span></div>`).join('') : '<p style="font-size:12.5px;color:var(--mut)">没有订单。</p>'}
                 <h4>最近操作</h4>
                 ${d.activity.length ? d.activity.map(a => `<div class="drow"><div>${esc(WS_ACT[a.action] || a.action)} · ${esc(a.target)}${a.detail ? ` <span>${esc(a.detail)}</span>` : ''}</div><span style="white-space:nowrap">${fmtDate(a.created_at)}</span></div>`).join('') : '<p style="font-size:12.5px;color:var(--mut)">还没有操作记录。</p>'}
                 <p style="font-size:11.5px;color:var(--mut);margin-top:22px">这里只显示数量、账单和操作记录，不显示商家的达人、投放或消息内容。</p>`;
@@ -781,39 +809,6 @@
                     : '<tr><td colspan="8" class="empty">达人池里还没有达人。商家安装浏览器扩展并浏览达人主页后，这里会出现记录。</td></tr>';
             } catch (_) { /* shown on next refresh */ }
         }
-        // ── Receiving QR ──
-        async function loadQr() {
-            try {
-                const d = await req('/admin/pay-qr');
-                const img = document.getElementById('qr-preview'), st = document.getElementById('qr-state');
-                img.style.display = d.uploaded ? '' : 'none';
-                if (d.uploaded) img.src = d.data_url;
-                else img.removeAttribute('src');
-                st.className = 'chip ' + (d.uploaded ? 'ok' : 'warn');
-                st.textContent = d.uploaded ? '已上传 · ' + fmtDate(d.updated_at) : '未上传（扫码收款关闭）';
-                document.getElementById('qr-del').style.display = d.uploaded ? '' : 'none';
-            } catch (_) { /* shown on next refresh */ }
-        }
-        async function uploadQr(input) {
-            const f = input.files && input.files[0]; input.value = '';
-            if (!f) return;
-            if (f.size > 2 * 1024 * 1024) return toast('收款码图片不能超过 2 MB', 'err');
-            if (!confirm('确认已核对收款码的收款人和账户？上传后，所有已登录商家都会使用这张收款码付款。')) return;
-            const fd = new FormData(); fd.append('file', f);
-            byId('qr-upload').disabled = byId('qr-del').disabled = true;
-            try {
-                const r = await fetch(API + '/admin/pay-qr', { method: 'POST', headers: { 'X-Admin-Key': KEY, 'X-Lang': 'zh' }, body: fd });
-                if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || ('请求失败（' + r.status + '）')); }
-                toast('收款码已更新'); await loadQr(); loadAll(true);
-            } catch (e) { toast('上传失败：' + e.message, 'err'); }
-            finally { byId('qr-upload').disabled = byId('qr-del').disabled = false; }
-        }
-        async function deleteQr() {
-            if (!confirm('删除收款码？删除后商家无法扫码付款，升级按钮会改为 WhatsApp / 微信联系。')) return;
-            try { await req('/admin/pay-qr', { method: 'DELETE' }); toast('已删除收款码'); loadQr(); loadAll(true); }
-            catch (e) { toast('删除失败：' + e.message, 'err'); }
-        }
-
         const POOL_STATUS = { pending: '待核实', public: '已公开', hidden: '已隐藏' };
         async function setPool(i, status) {
             const r = POOL[i]; if (!r) return;
@@ -1132,7 +1127,7 @@
                     <td class="num">${esc(o.order_no)}</td>
                     <td data-label="账号" class="email">${esc(o.email)}</td>
                     <td data-label="套餐">${esc(PLAN_NAMES[o.plan] || o.plan)} × ${o.months} 个月</td>
-                    <td data-label="应付金额" class="num" style="text-align:right;font-weight:700;color:var(--cy)">${esc(o.currency)} ${Number(o.amount).toFixed(2)}</td>
+                    <td data-label="应付金额" class="num" style="text-align:right;font-weight:700;color:var(--cy)">${esc(o.currency)} ${Number(o.amount).toFixed(2)}<span class="sub">${walletPanel.label(o.payment_method)}</span></td>
                     <td data-label="交易参考号" class="num">${esc(o.reference || '—')}${o.has_proof ? `<br><button class="btn" style="margin-top:4px" onclick="viewProof('${esc(o.order_no)}')">查看截图</button>` : ''}</td>
                     <td data-label="订单状态及时间">${when}</td>
                     <td><div class="row-actions">${actions}</div></td>
@@ -1152,7 +1147,7 @@
         }
         async function confirmOrder(i) {
             const o = ORDERS[i];
-            if (!confirm(`确认已在钱包收款记录中看到 ${o.currency} ${Number(o.amount).toFixed(2)}？\n确认后将为 ${o.email} 开通 ${o.plan} × ${o.months} 个月。`)) return;
+            if (!confirm(`确认已在${walletPanel.label(o.payment_method)}收款记录中看到 ${o.currency} ${Number(o.amount).toFixed(2)}？\n确认后将为 ${o.email} 开通 ${o.plan} × ${o.months} 个月。`)) return;
             try {
                 const d = await req(`/admin/orders/${o.order_no}/confirm`, { method: 'POST' });
                 toast(`已开通 ${o.email} · ${o.plan}` + (d.expires_at ? ` · 至 ${d.expires_at.slice(0, 10)}` : '') + (d.referral_reward ? ' · 推荐奖励已发放（双方各 +30 天）' : ''));
@@ -1239,6 +1234,7 @@
 
     </script>
     <script src="/admin-services.js"></script>
+    <script src="/admin-wallets.js"></script>
     <script>
         // Auto-login if a key is already stored for this browser session.
         if (KEY) { document.getElementById('key-input').value = KEY; login(); }

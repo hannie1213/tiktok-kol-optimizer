@@ -1066,7 +1066,7 @@
                         </ul>
                     </article>
                 </div>
-                <p class="price-note"><span data-i18n="price.currency">Subscriptions are priced in Malaysian ringgit (MYR). Campaign budgets use USD.</span></p>
+                <p class="price-note"><span data-i18n="price.currency">Plans are listed in MYR. When available, Alipay prices are shown in CNY at checkout. Campaign budgets use USD.</span></p>
             </section>
             <section id="faq" class="home-block">
                 <div class="home-wrap">
@@ -3024,6 +3024,7 @@
         });
         window.addEventListener('pageshow', () => { if (sessionChanged()) reloadWorkspace(); });
         function logout(reopen) {
+            closePayModal();
             if (sessionChanged()) return reloadWorkspace();
             AUTH_TOKEN = AUTH_EMAIL = null;
             localStorage.removeItem('kol_token'); localStorage.removeItem('kol_email');
@@ -3111,7 +3112,15 @@
                 'price.cta.pro': "Explore Pro",
                 'price.team': "For teams and agencies",
                 'price.cta.team': "Explore Team",
-                'price.currency': "Subscriptions are priced in Malaysian ringgit (MYR). Campaign budgets use USD.",
+                'wallet.alipay': 'Alipay',
+                'wallet.legacy': 'Previous QR',
+                'wallet.qrUnavailable': 'QR changed or unavailable. Reopen checkout.',
+                'wallet.choose': 'Choose a payment method',
+                'wallet.hint': 'Pay in the currency and exact amount shown on your order. Do not pay twice.',
+                'wallet.confirmChange': 'Cancel this unpaid order and choose again? If you already paid, go back and submit your receipt.',
+                'wallet.change': 'Unpaid · choose again',
+                'wallet.retired': 'This QR is retired. Do not pay it. If already paid, submit your receipt below.',
+                'price.currency': "Plans are listed in MYR. When available, Alipay prices are shown in CNY at checkout. Campaign budgets use USD.",
                 'faq.h': "Frequently asked questions",
                 'faq.first': "Can I try Lumio before signing up?",
                 'faq.firstDetail': "Yes. The live demo opens a temporary workspace and runs an example campaign. Demo access lasts 24 hours. Create a free account to start your own workspace. Demo changes stay separate.",
@@ -3253,7 +3262,15 @@
                 'price.cta.pro': "了解专业版",
                 'price.team': "适合多成员团队和服务商",
                 'price.cta.team': "了解团队版",
-                'price.currency': "套餐以马来西亚林吉特（MYR）计价，投放预算使用美元。",
+                'wallet.alipay': '支付宝',
+                'wallet.legacy': '旧版收款码',
+                'wallet.qrUnavailable': '收款码已变更或加载失败，请重新打开。',
+                'wallet.choose': '选择付款方式',
+                'wallet.hint': '请按订单显示的币种和金额付款。已付款请勿重复支付。',
+                'wallet.confirmChange': '确认尚未付款？将取消此订单，重新选择付款方式和周期。如已付款，请返回提交凭证。',
+                'wallet.change': '尚未付款，重新选择',
+                'wallet.retired': '此订单的收款码已停用，请勿向旧码转账。已付款请直接提交凭证。',
+                'price.currency': "套餐标价为马币（MYR）。启用支付宝后，结账时可查看人民币价格。投放预算使用美元。",
                 'faq.h': "使用 Lumio 前的常见问题",
                 'faq.first': "可以先体验再注册吗？",
                 'faq.firstDetail': "可以。在线演示会打开临时工作区，并自动运行一次投放优化。演示账号有效期为 24 小时。注册后会创建独立的工作区，演示内容不会转入新账号。",
@@ -3335,7 +3352,7 @@
         };
         // ── Console dynamic-content dictionary ──
         Object.assign(I18N.en, {
-            'toast.demo': 'Welcome to the live demo — running your first optimization…', 'toast.demoFail': 'Unable to start the demo. Please try again later.', 'toast.dlFail': 'Download failed', 't.copied': 'Copied', 'b.until': 'active until {d}', 'qr.term': '{m} mo', 'qr.payExactly': 'Pay exactly', 'qr.copyAmount': 'Copy amount', 'qr.payee': 'Payee:', 'qr.order': 'Order:', 'qr.s1': 'Scan the QR with any DuitNow-enabled banking app or e-wallet (Touch \'n Go, GrabPay, Boost, MAE …).', 'qr.s2': 'Pay exactly <b>{a}</b> — the amount identifies your order, so please do not round it.', 'qr.s3': 'Paste the transaction reference below, or upload a screenshot of the receipt, then submit.', 'qr.phRef': 'Transaction reference (or upload a screenshot)', 'qr.paid': 'I have paid — submit', 'qr.needRef': 'Enter the transaction reference, or upload a screenshot of the receipt.', 'qr.submitted': 'Submitted — we will activate your plan once the payment is confirmed', 'qr.waitTitle': 'Payment submitted — awaiting confirmation', 'qr.waitBody': 'Order {n} · {a} · reference {r}. We check it against our account and activate your plan, usually within a few hours. You will get an email when it is done.', 'qr.rejected': 'We could not find this payment', 'qr.help': 'Problem with a payment?', 'qr.banner.pending': 'You have an unfinished payment for {p} ({a}).', 'qr.banner.submitted': 'Payment {n} ({a}) is awaiting confirmation.', 'qr.banner.rejected': 'We could not confirm payment {n} ({a}) — please check and resubmit.', 'qr.continue': 'Continue', 'qr.view': 'View', 'auth.resetTitle': 'Choose a new password', 'auth.resetBtn': 'Save and sign in', 'auth.forgotSent': 'If an account exists for <b>{e}</b>, a reset link is on its way. It is valid for 30 minutes — check your spam folder too.', 'auth.verifySent': 'Account created — we emailed you a link to verify your address', 'auth.verified': 'Email verified — thank you', 'acct.verified': '{e} is verified.', 'acct.unverified': '{e} is not verified yet — password resets and payment notices are sent to this address.', 'acct.resend': 'Resend link', 'auth.forgot': 'Forgot your password?', 'auth.forgotHelp': 'Get help with account recovery on <a href="{wa}" target="_blank" rel="noopener" style="color:var(--teal)">WhatsApp</a> or WeChat (<b>{wc}</b>). Never share your password.', 'auth.legal': 'By continuing you agree to our <a href="./legal.html#terms" target="_blank" rel="noopener" style="color:var(--teal)">Terms</a> and <a href="./legal.html#privacy" target="_blank" rel="noopener" style="color:var(--teal)">Privacy Policy</a>.', 'footer.terms': 'Terms', 'footer.privacy': 'Privacy', 'team.title': 'Team', 'team.seats': '{u} of {s} seats used', 'team.phEmail': 'teammate@company.com', 'team.invite': 'Invite', 'team.owner': 'Owner', 'team.member': 'Member', 'team.pending': 'Invited', 'team.you': 'you', 'team.remove': 'Remove', 'team.revoke': 'Withdraw', 'team.copy': 'Copy link', 'team.sent': 'Invitation emailed to {e}', 'team.linkReady': 'Invitation link copied — send it to {e}', 'team.removeConfirm': 'Remove {e} from this workspace? They will be signed out and lose access. The data stays.', 'team.removed': 'Member removed', 'team.revoked': 'Invitation withdrawn', 'team.hint': 'Teammates share this creator library, campaigns and monthly allowance. Only you can manage billing and the team.', 'team.full': 'All {s} seats are in use — upgrade your plan to invite more people.', 'team.fullFree': 'The Free plan is for one person. Upgrade to Pro (3 seats) or Team (10 seats) to invite teammates.', 'team.memberNote': 'You are a member of <b>{e}</b>\'s workspace. Billing and the team are managed by the owner.', 'team.joinTitle': 'Join the workspace', 'team.joinBtn': 'Join', 'team.joinNote': '<b>{o}</b> invited you. You will join as <b>{e}</b> — choose a password.', 'team.joined': 'Welcome — you have joined the workspace', 'acct.delNoteMember': 'Removes your own sign-in from this workspace. The workspace and its data stay with the owner.', 'ord.title': 'Payment history', 'ord.receipt': 'Receipt', 'ord.months': '{m} mo', 'ord.pending': 'Awaiting payment', 'ord.submitted': 'Under review', 'ord.paid': 'Paid', 'ord.rejected': 'Not confirmed', 'ord.expired': 'Expired', 'ord.cancelled': 'Cancelled', 'ord.popup': 'Allow pop-ups for this site to open the receipt.', 'rc.title': 'Payment receipt', 'rc.no': 'Receipt no.', 'rc.date': 'Date paid', 'rc.to': 'Billed to', 'rc.item': 'Description', 'rc.amount': 'Amount paid', 'rc.method': 'Payment method', 'rc.ref': 'Transaction reference', 'rc.payee': 'Received by', 'rc.line': 'Lumio {p} plan — {m} month(s)', 'rc.foot': 'This is a receipt for a payment received. It is not a tax invoice.', 'rc.print': 'Print / save as PDF', 'exp.title': 'Your data', 'exp.note': 'Download everything in this workspace — creators, campaigns, calibration and payment history — as one JSON file.', 'exp.btn': 'Export data', 'acct.title': 'Account', 'acct.pwTitle': 'Change password', 'acct.pwNote': 'Changing it signs out every other device.', 'acct.phCurrent': 'Current password', 'acct.phNew': 'New password (min 8 chars)', 'acct.pwBtn': 'Update password', 'acct.delTitle': 'Delete account', 'acct.delNote': 'Permanently removes your account, creator library, campaigns and usage history. This cannot be undone.', 'acct.phConfirm': 'Confirm with your password', 'acct.delBtn': 'Delete my account', 'acct.fill': 'Please fill in the password fields.', 'acct.fail': 'Could not complete the request.', 'acct.pwOk': 'Password updated', 'acct.delConfirm': 'Delete your account and ALL of its data permanently? This cannot be undone.', 'acct.delOk': 'Your account has been deleted',
+            'toast.demo': 'Welcome to the live demo — running your first optimization…', 'toast.demoFail': 'Unable to start the demo. Please try again later.', 'toast.dlFail': 'Download failed', 't.copied': 'Copied', 'b.until': 'active until {d}', 'qr.term': '{m} mo', 'qr.payExactly': 'Pay exactly', 'qr.copyAmount': 'Copy amount', 'qr.payee': 'Payee:', 'qr.order': 'Order:', 'qr.s1': 'Scan with {wallet} and check the recipient and currency.', 'qr.s2': 'Pay exactly <b>{a}</b> without rounding.', 'qr.s3': 'Paste the transaction reference below, or upload a screenshot of the receipt, then submit.', 'qr.phRef': 'Transaction reference (or upload a screenshot)', 'qr.paid': 'I have paid — submit', 'qr.needRef': 'Enter the transaction reference, or upload a screenshot of the receipt.', 'qr.submitted': 'Submitted — we will activate your plan once the payment is confirmed', 'qr.waitTitle': 'Payment submitted — awaiting confirmation', 'qr.waitBody': 'Order {n} · {a} · reference {r}. We check it against our account and activate your plan, usually within a few hours. You will get an email when it is done.', 'qr.rejected': 'We could not find this payment', 'qr.help': 'Problem with a payment?', 'qr.banner.pending': 'You have an unfinished payment for {p} ({a}).', 'qr.banner.submitted': 'Payment {n} ({a}) is awaiting confirmation.', 'qr.banner.rejected': 'We could not confirm payment {n} ({a}) — please check and resubmit.', 'qr.continue': 'Continue', 'qr.view': 'View', 'auth.resetTitle': 'Choose a new password', 'auth.resetBtn': 'Save and sign in', 'auth.forgotSent': 'If an account exists for <b>{e}</b>, a reset link is on its way. It is valid for 30 minutes — check your spam folder too.', 'auth.verifySent': 'Account created — we emailed you a link to verify your address', 'auth.verified': 'Email verified — thank you', 'acct.verified': '{e} is verified.', 'acct.unverified': '{e} is not verified yet — password resets and payment notices are sent to this address.', 'acct.resend': 'Resend link', 'auth.forgot': 'Forgot your password?', 'auth.forgotHelp': 'Get help with account recovery on <a href="{wa}" target="_blank" rel="noopener" style="color:var(--teal)">WhatsApp</a> or WeChat (<b>{wc}</b>). Never share your password.', 'auth.legal': 'By continuing you agree to our <a href="./legal.html#terms" target="_blank" rel="noopener" style="color:var(--teal)">Terms</a> and <a href="./legal.html#privacy" target="_blank" rel="noopener" style="color:var(--teal)">Privacy Policy</a>.', 'footer.terms': 'Terms', 'footer.privacy': 'Privacy', 'team.title': 'Team', 'team.seats': '{u} of {s} seats used', 'team.phEmail': 'teammate@company.com', 'team.invite': 'Invite', 'team.owner': 'Owner', 'team.member': 'Member', 'team.pending': 'Invited', 'team.you': 'you', 'team.remove': 'Remove', 'team.revoke': 'Withdraw', 'team.copy': 'Copy link', 'team.sent': 'Invitation emailed to {e}', 'team.linkReady': 'Invitation link copied — send it to {e}', 'team.removeConfirm': 'Remove {e} from this workspace? They will be signed out and lose access. The data stays.', 'team.removed': 'Member removed', 'team.revoked': 'Invitation withdrawn', 'team.hint': 'Teammates share this creator library, campaigns and monthly allowance. Only you can manage billing and the team.', 'team.full': 'All {s} seats are in use — upgrade your plan to invite more people.', 'team.fullFree': 'The Free plan is for one person. Upgrade to Pro (3 seats) or Team (10 seats) to invite teammates.', 'team.memberNote': 'You are a member of <b>{e}</b>\'s workspace. Billing and the team are managed by the owner.', 'team.joinTitle': 'Join the workspace', 'team.joinBtn': 'Join', 'team.joinNote': '<b>{o}</b> invited you. You will join as <b>{e}</b> — choose a password.', 'team.joined': 'Welcome — you have joined the workspace', 'acct.delNoteMember': 'Removes your own sign-in from this workspace. The workspace and its data stay with the owner.', 'ord.title': 'Payment history', 'ord.receipt': 'Receipt', 'ord.months': '{m} mo', 'ord.pending': 'Awaiting payment', 'ord.submitted': 'Under review', 'ord.paid': 'Paid', 'ord.rejected': 'Not confirmed', 'ord.expired': 'Expired', 'ord.cancelled': 'Cancelled', 'ord.popup': 'Allow pop-ups for this site to open the receipt.', 'rc.title': 'Payment receipt', 'rc.no': 'Receipt no.', 'rc.date': 'Date paid', 'rc.to': 'Billed to', 'rc.item': 'Description', 'rc.amount': 'Amount paid', 'rc.method': 'Payment method', 'rc.ref': 'Transaction reference', 'rc.payee': 'Received by', 'rc.line': 'Lumio {p} plan — {m} month(s)', 'rc.foot': 'This is a receipt for a payment received. It is not a tax invoice.', 'rc.print': 'Print / save as PDF', 'exp.title': 'Your data', 'exp.note': 'Download everything in this workspace — creators, campaigns, calibration and payment history — as one JSON file.', 'exp.btn': 'Export data', 'acct.title': 'Account', 'acct.pwTitle': 'Change password', 'acct.pwNote': 'Changing it signs out every other device.', 'acct.phCurrent': 'Current password', 'acct.phNew': 'New password (min 8 chars)', 'acct.pwBtn': 'Update password', 'acct.delTitle': 'Delete account', 'acct.delNote': 'Permanently removes your account, creator library, campaigns and usage history. This cannot be undone.', 'acct.phConfirm': 'Confirm with your password', 'acct.delBtn': 'Delete my account', 'acct.fill': 'Please fill in the password fields.', 'acct.fail': 'Could not complete the request.', 'acct.pwOk': 'Password updated', 'acct.delConfirm': 'Delete your account and ALL of its data permanently? This cannot be undone.', 'acct.delOk': 'Your account has been deleted',
             't.backend': 'Backend unavailable', 't.failed': 'Failed', 't.loadFail': 'Failed to load', 't.netFail': 'Could not reach the server',
             't.planFail': 'Could not switch plan', 't.planOk': 'Plan updated', 'b.confirmFree': 'Switch to the Free plan?',
             't.runFirst': 'Run an optimization first', 't.campName': 'Enter a campaign name', 't.campSaved': 'Campaign saved! View it in the Campaigns tab.',
@@ -3428,7 +3445,7 @@
             'sim.target': 'Target', 'sim.targetMark': '← target'
         });
         Object.assign(I18N.zh, {
-            'toast.demo': '欢迎体验在线演示——正在为你运行第一次优化…', 'toast.demoFail': '暂时无法开启演示，请稍后重试。', 'toast.dlFail': '下载失败', 't.copied': '已复制', 'b.until': '有效期至 {d}', 'qr.term': '{m} 个月', 'qr.payExactly': '请支付', 'qr.copyAmount': '复制金额', 'qr.payee': '收款人：', 'qr.order': '订单号：', 'qr.s1': '用任意支持 DuitNow 的银行 App 或电子钱包（Touch \'n Go、GrabPay、Boost、MAE 等）扫码。', 'qr.s2': '请准确支付 <b>{a}</b>——我们靠金额识别你的订单，请勿四舍五入。', 'qr.s3': '把交易参考号填到下方，或上传付款截图，然后提交。', 'qr.phRef': '交易参考号（或上传付款截图）', 'qr.paid': '我已付款，提交', 'qr.needRef': '请填写交易参考号，或上传付款截图。', 'qr.submitted': '已提交——确认到账后我们会为你开通套餐', 'qr.waitTitle': '付款已提交，等待确认', 'qr.waitBody': '订单 {n} · {a} · 参考号 {r}。我们核对到账后会为你开通套餐，通常在几小时内完成，届时会邮件通知你。', 'qr.rejected': '我们没有找到这笔付款', 'qr.help': '付款遇到问题？', 'qr.banner.pending': '你有一笔未完成的 {p} 付款（{a}）。', 'qr.banner.submitted': '付款 {n}（{a}）正在等待确认。', 'qr.banner.rejected': '付款 {n}（{a}）未能确认——请核对后重新提交。', 'qr.continue': '继续', 'qr.view': '查看', 'auth.resetTitle': '设置新密码', 'auth.resetBtn': '保存并登录', 'auth.forgotSent': '如果 <b>{e}</b> 已注册，重置链接已发往该邮箱，30 分钟内有效——也请检查垃圾邮件。', 'auth.verifySent': '账号已创建——验证链接已发送到你的邮箱', 'auth.verified': '邮箱验证成功', 'acct.verified': '{e} 已验证。', 'acct.unverified': '{e} 尚未验证——找回密码和付款通知都会发到这个邮箱。', 'acct.resend': '重新发送', 'auth.forgot': '忘记密码？', 'auth.forgotHelp': '请通过 <a href="{wa}" target="_blank" rel="noopener" style="color:var(--teal)">WhatsApp</a> 或微信（<b>{wc}</b>）联系客服找回账号。请勿向任何人透露密码。', 'auth.legal': '继续即表示你同意我们的<a href="./legal.html#terms" target="_blank" rel="noopener" style="color:var(--teal)">服务条款</a>和<a href="./legal.html#privacy" target="_blank" rel="noopener" style="color:var(--teal)">隐私政策</a>。', 'footer.terms': '服务条款', 'footer.privacy': '隐私政策', 'team.title': '团队', 'team.seats': '已用 {u} / {s} 个席位', 'team.phEmail': '同事的邮箱', 'team.invite': '邀请', 'team.owner': '所有者', 'team.member': '成员', 'team.pending': '已邀请', 'team.you': '你', 'team.remove': '移除', 'team.revoke': '撤回', 'team.copy': '复制链接', 'team.sent': '邀请邮件已发送给 {e}', 'team.linkReady': '邀请链接已复制——请发给 {e}', 'team.removeConfirm': '确定把 {e} 移出工作区吗？对方会立即退出登录并失去访问权限，数据不受影响。', 'team.removed': '成员已移除', 'team.revoked': '邀请已撤回', 'team.hint': '团队成员共用这个达人库、投放活动和每月额度。只有你能管理账单和团队。', 'team.full': '{s} 个席位已全部使用——升级套餐后可邀请更多人。', 'team.fullFree': '免费版仅限一人使用。升级到 Pro（3 个席位）或 Team（10 个席位）即可邀请同事。', 'team.memberNote': '你是 <b>{e}</b> 工作区的成员。账单和团队由所有者管理。', 'team.joinTitle': '加入工作区', 'team.joinBtn': '加入', 'team.joinNote': '<b>{o}</b> 邀请了你。你将以 <b>{e}</b> 加入——请设置一个密码。', 'team.joined': '欢迎——你已加入工作区', 'acct.delNoteMember': '只会移除你自己在这个工作区的登录账号，工作区和数据仍归所有者。', 'ord.title': '付款记录', 'ord.receipt': '收据', 'ord.months': '{m} 个月', 'ord.pending': '待付款', 'ord.submitted': '审核中', 'ord.paid': '已付款', 'ord.rejected': '未确认', 'ord.expired': '已过期', 'ord.cancelled': '已取消', 'ord.popup': '请允许本站弹出窗口以打开收据。', 'rc.title': '付款收据', 'rc.no': '收据编号', 'rc.date': '付款日期', 'rc.to': '付款方', 'rc.item': '项目', 'rc.amount': '实付金额', 'rc.method': '付款方式', 'rc.ref': '交易参考号', 'rc.payee': '收款方', 'rc.line': 'Lumio {p} 套餐 — {m} 个月', 'rc.foot': '本收据仅证明已收到款项，不是税务发票。', 'rc.print': '打印 / 另存为 PDF', 'exp.title': '你的数据', 'exp.note': '把这个工作区的全部内容——达人、投放活动、校准和付款记录——下载为一个 JSON 文件。', 'exp.btn': '导出数据', 'acct.title': '账号', 'acct.pwTitle': '修改密码', 'acct.pwNote': '修改后其他设备会自动退出登录。', 'acct.phCurrent': '当前密码', 'acct.phNew': '新密码（至少 8 位）', 'acct.pwBtn': '更新密码', 'acct.delTitle': '注销账号', 'acct.delNote': '将永久删除你的账号、达人库、投放活动和用量记录，且无法恢复。', 'acct.phConfirm': '输入密码以确认', 'acct.delBtn': '注销我的账号', 'acct.fill': '请填写密码。', 'acct.fail': '操作未能完成。', 'acct.pwOk': '密码已更新', 'acct.delConfirm': '确定要永久注销账号并删除全部数据吗？此操作无法撤销。', 'acct.delOk': '账号已注销',
+            'toast.demo': '欢迎体验在线演示——正在为你运行第一次优化…', 'toast.demoFail': '暂时无法开启演示，请稍后重试。', 'toast.dlFail': '下载失败', 't.copied': '已复制', 'b.until': '有效期至 {d}', 'qr.term': '{m} 个月', 'qr.payExactly': '请支付', 'qr.copyAmount': '复制金额', 'qr.payee': '收款人：', 'qr.order': '订单号：', 'qr.s1': '请使用 {wallet} 扫码，核对收款人和币种。', 'qr.s2': '请准确支付 <b>{a}</b>，勿四舍五入。', 'qr.s3': '把交易参考号填到下方，或上传付款截图，然后提交。', 'qr.phRef': '交易参考号（或上传付款截图）', 'qr.paid': '我已付款，提交', 'qr.needRef': '请填写交易参考号，或上传付款截图。', 'qr.submitted': '已提交——确认到账后我们会为你开通套餐', 'qr.waitTitle': '付款已提交，等待确认', 'qr.waitBody': '订单 {n} · {a} · 参考号 {r}。我们核对到账后会为你开通套餐，通常在几小时内完成，届时会邮件通知你。', 'qr.rejected': '我们没有找到这笔付款', 'qr.help': '付款遇到问题？', 'qr.banner.pending': '你有一笔未完成的 {p} 付款（{a}）。', 'qr.banner.submitted': '付款 {n}（{a}）正在等待确认。', 'qr.banner.rejected': '付款 {n}（{a}）未能确认——请核对后重新提交。', 'qr.continue': '继续', 'qr.view': '查看', 'auth.resetTitle': '设置新密码', 'auth.resetBtn': '保存并登录', 'auth.forgotSent': '如果 <b>{e}</b> 已注册，重置链接已发往该邮箱，30 分钟内有效——也请检查垃圾邮件。', 'auth.verifySent': '账号已创建——验证链接已发送到你的邮箱', 'auth.verified': '邮箱验证成功', 'acct.verified': '{e} 已验证。', 'acct.unverified': '{e} 尚未验证——找回密码和付款通知都会发到这个邮箱。', 'acct.resend': '重新发送', 'auth.forgot': '忘记密码？', 'auth.forgotHelp': '请通过 <a href="{wa}" target="_blank" rel="noopener" style="color:var(--teal)">WhatsApp</a> 或微信（<b>{wc}</b>）联系客服找回账号。请勿向任何人透露密码。', 'auth.legal': '继续即表示你同意我们的<a href="./legal.html#terms" target="_blank" rel="noopener" style="color:var(--teal)">服务条款</a>和<a href="./legal.html#privacy" target="_blank" rel="noopener" style="color:var(--teal)">隐私政策</a>。', 'footer.terms': '服务条款', 'footer.privacy': '隐私政策', 'team.title': '团队', 'team.seats': '已用 {u} / {s} 个席位', 'team.phEmail': '同事的邮箱', 'team.invite': '邀请', 'team.owner': '所有者', 'team.member': '成员', 'team.pending': '已邀请', 'team.you': '你', 'team.remove': '移除', 'team.revoke': '撤回', 'team.copy': '复制链接', 'team.sent': '邀请邮件已发送给 {e}', 'team.linkReady': '邀请链接已复制——请发给 {e}', 'team.removeConfirm': '确定把 {e} 移出工作区吗？对方会立即退出登录并失去访问权限，数据不受影响。', 'team.removed': '成员已移除', 'team.revoked': '邀请已撤回', 'team.hint': '团队成员共用这个达人库、投放活动和每月额度。只有你能管理账单和团队。', 'team.full': '{s} 个席位已全部使用——升级套餐后可邀请更多人。', 'team.fullFree': '免费版仅限一人使用。升级到 Pro（3 个席位）或 Team（10 个席位）即可邀请同事。', 'team.memberNote': '你是 <b>{e}</b> 工作区的成员。账单和团队由所有者管理。', 'team.joinTitle': '加入工作区', 'team.joinBtn': '加入', 'team.joinNote': '<b>{o}</b> 邀请了你。你将以 <b>{e}</b> 加入——请设置一个密码。', 'team.joined': '欢迎——你已加入工作区', 'acct.delNoteMember': '只会移除你自己在这个工作区的登录账号，工作区和数据仍归所有者。', 'ord.title': '付款记录', 'ord.receipt': '收据', 'ord.months': '{m} 个月', 'ord.pending': '待付款', 'ord.submitted': '审核中', 'ord.paid': '已付款', 'ord.rejected': '未确认', 'ord.expired': '已过期', 'ord.cancelled': '已取消', 'ord.popup': '请允许本站弹出窗口以打开收据。', 'rc.title': '付款收据', 'rc.no': '收据编号', 'rc.date': '付款日期', 'rc.to': '付款方', 'rc.item': '项目', 'rc.amount': '实付金额', 'rc.method': '付款方式', 'rc.ref': '交易参考号', 'rc.payee': '收款方', 'rc.line': 'Lumio {p} 套餐 — {m} 个月', 'rc.foot': '本收据仅证明已收到款项，不是税务发票。', 'rc.print': '打印 / 另存为 PDF', 'exp.title': '你的数据', 'exp.note': '把这个工作区的全部内容——达人、投放活动、校准和付款记录——下载为一个 JSON 文件。', 'exp.btn': '导出数据', 'acct.title': '账号', 'acct.pwTitle': '修改密码', 'acct.pwNote': '修改后其他设备会自动退出登录。', 'acct.phCurrent': '当前密码', 'acct.phNew': '新密码（至少 8 位）', 'acct.pwBtn': '更新密码', 'acct.delTitle': '注销账号', 'acct.delNote': '将永久删除你的账号、达人库、投放活动和用量记录，且无法恢复。', 'acct.phConfirm': '输入密码以确认', 'acct.delBtn': '注销我的账号', 'acct.fill': '请填写密码。', 'acct.fail': '操作未能完成。', 'acct.pwOk': '密码已更新', 'acct.delConfirm': '确定要永久注销账号并删除全部数据吗？此操作无法撤销。', 'acct.delOk': '账号已注销',
             't.backend': '后端不可用', 't.failed': '操作失败', 't.loadFail': '加载失败', 't.netFail': '无法连接服务器',
             't.planFail': '切换套餐失败', 't.planOk': '套餐已更新', 'b.confirmFree': '确定切换到免费版？',
             't.runFirst': '请先运行一次优化', 't.campName': '请输入投放名称', 't.campSaved': '投放已保存！可在「投放记录」中查看。',
@@ -4048,7 +4065,7 @@
             document.getElementById('orders-list').innerHTML = ORDER_HISTORY.map(o => `<div class="flex items-center gap-3">
                 <span class="text-on-surface-variant" style="width:86px">${esc((o.decided_at || o.created_at || '').slice(0, 10))}</span>
                 <span style="flex:1;min-width:0">${esc(planLabel(o.plan, o.plan_name))} · ${T('ord.months', { m: Number(o.months) })} <span class="text-on-surface-variant">· ${esc(o.order_no)}</span></span>
-                <span style="font-variant-numeric:tabular-nums">${payMoney(o)}</span>
+                <span style="font-variant-numeric:tabular-nums">${payMoney(o)}<small style="display:block">${walletName(o.payment_method)}</small></span>
                 <span style="width:104px;text-align:right;color:${color[o.status] || 'var(--mut)'}">${T('ord.' + o.status)}</span>
                 <span style="width:76px;text-align:right">${o.status === 'paid' ? `<button class="btn" data-no="${esc(o.order_no)}" onclick="printReceipt(this.dataset.no)">${T('ord.receipt')}</button>` : ''}</span>
             </div>`).join('');
@@ -4059,7 +4076,6 @@
             if (!o) return;
             const w = window.open('', '_blank');
             if (!w) { toast(T('ord.popup'), 'err'); return; }
-            const cfg = await loadPayConfig();
             const line = (k, v) => `<tr><td class="k">${k}</td><td>${v}</td></tr>`;
             w.document.write(`<!doctype html><html lang="${LANG}"><head><meta charset="utf-8"><title>${T('rc.title')} ${esc(o.order_no)}</title>
 <link href="/fonts/fonts.css" rel="stylesheet">
@@ -4076,9 +4092,9 @@ ${line(T('rc.no'), esc(o.order_no))}
 ${line(T('rc.date'), esc((o.decided_at || '').slice(0, 10)))}
 ${line(T('rc.to'), esc(AUTH_EMAIL || ''))}
 ${line(T('rc.item'), T('rc.line', { p: esc(planLabel(o.plan, o.plan_name)), m: Number(o.months) }))}
-${line(T('rc.method'), 'DuitNow QR')}
+${line(T('rc.method'), walletName(o.payment_method))}
 ${line(T('rc.ref'), esc(o.reference || '—'))}
-${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
+${o.recipient ? line(T('rc.payee'), esc(o.recipient)) : ''}
 <tr class="total"><td class="k">${T('rc.amount')}</td><td>${payMoney(o)}</td></tr>
 </table>
 <p class="foot">${T('rc.foot')}</p>
@@ -4174,7 +4190,7 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
             whatsapp: '60177973935',   // international format, digits only, no '+'
             wechat: 'Hyh12130102'
         };
-        function openPayModal(id, name, price) {
+        function openPayModal(id, name, price, orderNo) {
             const amount = 'RM' + billingPrice(id, price) + billingPeriod();
             document.getElementById('pay-plan-name').textContent = name + ' · ' + amount;
             document.getElementById('pay-account-email').textContent = AUTH_EMAIL || '—';
@@ -4182,71 +4198,117 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
             const msg = encodeURIComponent(T('wa.upgrade', { n: name, p: amount, e: AUTH_EMAIL || '' }));
             document.getElementById('pay-wa-link').href = `https://wa.me/${PAY_CONTACT.whatsapp}?text=${msg}`;
             document.getElementById('pay-modal').classList.remove('hidden');
-            initQrPay(id, billingTerm === 'yearly' ? 12 : 1);
+            initQrPay(id, billingTerm === 'yearly' ? 12 : 1, orderNo);
         }
 
         // ── Scan-to-pay (static QR + transaction reference; see backend/payments.py) ──
-        let PAY_CFG = null, PAY_ORDER = null, PAY_PLAN = null;
-        async function loadPayConfig() {
-            if (PAY_CFG) return PAY_CFG;
-            try { const r = await fetch(`${API}/billing/pay-config`); if (r.ok) PAY_CFG = await r.json(); } catch (_) {}
-            return PAY_CFG;
+        let PAY_CFG, PAY_ORDER, PAY_PLAN, paySession = 0, payImage;
+        const walletName = id => id === 'tng' ? 'TNG eWallet' : id === 'alipay' ?
+            T('wallet.alipay') : T('wallet.legacy');
+        function clearPayImage() {
+            if (payImage) URL.revokeObjectURL(payImage);
+            payImage = null;
         }
-        // The QR image is private: fetch it with the session token, then show it from memory.
-        let PAY_QR_URL = null;
         async function loadPayQr(src) {
             const img = document.getElementById('pay-qr-img');
-            if (!img || !src) return;
-            if (PAY_QR_URL) { img.src = PAY_QR_URL; return; }
+            if (!img) return;
             try {
-                const r = await fetch(API + src);
-                if (!r.ok) return;
-                PAY_QR_URL = URL.createObjectURL(await r.blob());
-                const el = document.getElementById('pay-qr-img');
-                if (el) el.src = PAY_QR_URL;
-            } catch (_) { /* the amount and order number still show */ }
+                const r = await fetch(API + src, {cache:'no-store'});
+                if (!r.ok) throw Error();
+                const blob = await r.blob();
+                if (!img.isConnected) return;
+                img.src = payImage = URL.createObjectURL(blob);
+                await img.decode();
+                if (img.isConnected) img.hidden = false;
+            } catch (_) {
+                if (img.isConnected) img.replaceWith(T('wallet.qrUnavailable'));
+            }
         }
         function payMoney(o) { return `${o.currency === 'MYR' ? 'RM' : esc(o.currency) + ' '}${Number(o.amount).toFixed(2)}`; }
         async function myOrders() {
             try { const r = await fetch(`${API}/billing/orders`); if (r.ok) return (await r.json()).orders || []; } catch (_) {}
             return [];
         }
-        async function initQrPay(planId, months) {
-            const qr = document.getElementById('pay-qr'), manual = document.getElementById('pay-manual');
-            qr.style.display = 'none'; manual.style.display = '';
-            const cfg = await loadPayConfig();
-            if (!cfg || !cfg.enabled) return;                       // chat-based fallback stays visible
-            manual.style.display = 'none'; qr.style.display = '';
-            qr.innerHTML = `<p class="text-[12px] text-on-surface-variant">${T('k.loading')}</p>`;
+        async function initQrPay(planId, months, orderNo) {
+            const session = ++paySession;
+            clearPayImage();
+            PAY_ORDER = null;
             PAY_PLAN = planId;
-            // Resume an unfinished payment for this plan instead of opening a second one.
-            const live = (await myOrders()).find(o => o.plan === planId && ['pending', 'submitted', 'rejected'].includes(o.status));
-            if (live) { PAY_ORDER = live; renderQrPay(); return; }
-            await payNewOrder(months);
-        }
-        async function payNewOrder(months) {
-            const qr = document.getElementById('pay-qr');
+            const qr = document.getElementById('pay-qr'), manual = document.getElementById('pay-manual');
+            qr.style.display = ''; manual.style.display = 'none';
+            qr.textContent = T('k.loading');
             try {
-                const r = await fetch(`${API}/billing/orders`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ plan: PAY_PLAN, months })
-                });
-                const d = await r.json();
-                if (!r.ok) { qr.innerHTML = `<p class="text-[12.5px]" style="color:#ef4444">${esc(d.detail || T('acct.fail'))}</p>`; return; }
-                PAY_ORDER = d; renderQrPay();
-            } catch (_) { qr.innerHTML = `<p class="text-[12.5px]" style="color:#ef4444">${T('t.netFail')}</p>`; }
+                const [r, orders] = await Promise.all([fetch(API+'/billing/pay-config',{cache:'no-store'}),myOrders()]);
+                if (!r.ok) throw Error();
+                const cfg = await r.json();
+                if (session !== paySession) return;
+                PAY_CFG = cfg;
+                const live = orders.find(o => o.plan === planId && ['pending','submitted','rejected'].includes(o.status)
+                    && (orderNo ? o.order_no===orderNo : o.months===months));
+                if (live) { PAY_ORDER = live; renderQrPay(); return; }
+                if (cfg.enabled) { showPayChoices(months); return; }
+            } catch (_) { if (session !== paySession) return; }
+            qr.style.display = 'none'; manual.style.display = '';
         }
-        async function payChangeTerm(months) {
-            if (!PAY_ORDER || PAY_ORDER.months === months) return;
-            if (PAY_ORDER.status === 'submitted') return;
-            // Withdraw the unpaid order first so amounts don't pile up.
-            try { await fetch(`${API}/billing/orders/${PAY_ORDER.order_no}/cancel`, { method: 'POST' }); } catch (_) {}
-            await payNewOrder(months);
+        function showPayChoices(months) {
+            const qr = document.getElementById('pay-qr');
+            document.getElementById('pay-plan-name').textContent = T('plan.'+PAY_PLAN)+' · '+T('qr.term',{m:months});
+            qr.innerHTML = '<div class="wallet-terms"></div><h4></h4><div class="wallet-list"></div><p class="wallet-hint"></p>';
+            qr.querySelector('h4').textContent = T('wallet.choose');
+            for (const term of PAY_CFG.terms) {
+                const button = document.createElement('button');
+                button.className = 'btn '+(term===months?'btn-primary':'btn-outline');
+                button.textContent = T('qr.term',{m:term}) + (term===12?' · '+T('qr.save2'):'');
+                button.onclick = () => showPayChoices(term);
+                qr.querySelector('.wallet-terms').append(button);
+            }
+            for (const [id,channel] of Object.entries(PAY_CFG.methods)) {
+                const button = document.createElement('button');
+                button.dataset.payMethod = id;
+                const amount = channel.prices[PAY_PLAN][months];
+                button.innerHTML = '<b></b><strong></strong><span aria-hidden="true">›</span>';
+                button.querySelector('b').textContent = walletName(id);
+                button.querySelector('strong').textContent = channel.currency+' '+amount.toFixed(2);
+                button.onclick = () => payNewOrder(months,id);
+                qr.querySelector('.wallet-list').append(button);
+            }
+            qr.querySelector('.wallet-hint').textContent = T('wallet.hint');
+        }
+        async function payNewOrder(months, method) {
+            const session = paySession, qr = document.getElementById('pay-qr');
+            qr.querySelectorAll('button').forEach(b => b.disabled=true);
+            try {
+                const r = await fetch(API+'/billing/orders', {method:'POST', headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({plan:PAY_PLAN, months, payment_method:method, qr_version:PAY_CFG.methods[method].version})});
+                const d = await r.json();
+                if (session !== paySession) return;
+                if (!r.ok) throw Error(d.detail || T('acct.fail'));
+                PAY_ORDER = d;
+                renderQrPay();
+                loadPayStatus();
+            } catch (e) {
+                if (session !== paySession) return;
+                qr.querySelector('.wallet-hint').textContent = e.message || T('t.netFail');
+                qr.querySelectorAll('button').forEach(b => b.disabled=false);
+            }
+        }
+        async function changeWallet() {
+            const o = PAY_ORDER, session = paySession;
+            if (!o || o.status==='submitted' || !confirm(T('wallet.confirmChange'))) return;
+            try {
+                const r = await fetch(API+'/billing/orders/'+o.order_no+'/cancel',{method:'POST'});
+                if (session !== paySession) return;
+                if (!r.ok) throw Error();
+                loadPayStatus();
+                loadOrders();
+                initQrPay(o.plan,o.months);
+            } catch (_) { toast(T('acct.fail'),'err'); }
         }
         function renderQrPay() {
-            const o = PAY_ORDER, cfg = PAY_CFG, qr = document.getElementById('pay-qr');
+            clearPayImage();
+            const o = PAY_ORDER, cfg = PAY_CFG.methods[o.payment_method], qr = document.getElementById('pay-qr');
             document.getElementById('pay-plan-name').textContent =
-                planLabel(o.plan, o.plan_name) + ' · ' + T('qr.term', {m: o.months});
+                planLabel(o.plan, o.plan_name) + ' · ' + T('qr.term', {m: o.months}) + ' · ' + walletName(o.payment_method);
             const wa = `https://wa.me/${PAY_CONTACT.whatsapp}?text=${encodeURIComponent(T('wa.payment', { o: o.order_no, e: AUTH_EMAIL || '' }))}`;
             const help = `<p class="text-[11px] text-on-surface-variant/70 mt-3">${T('qr.help')} <a href="${wa}" target="_blank" rel="noopener" style="color:var(--teal)">WhatsApp</a></p>`;
             if (o.status === 'submitted') {
@@ -4258,25 +4320,26 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
                     </div>${help}`;
                 return;
             }
-            const terms = cfg.terms.map(m => `<button onclick="payChangeTerm(${m})" class="btn ${m === o.months ? 'btn-primary' : 'btn-outline'} text-[12px] py-1 px-3">${T('qr.term', { m })}${m === 12 ? ` · <b>${T('qr.save2')}</b>` : ''}</button>`).join('');
+            const valid = cfg && cfg.version === o.qr_version && cfg.currency === o.currency;
+            const change = '<button id="wallet-change" class="btn btn-outline" onclick="changeWallet()">' +
+                T('wallet.change') + '</button>';
             const rejected = o.status === 'rejected'
                 ? `<div class="rounded-lg p-2 mb-3 text-[12px]" style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);color:#fca5a5">${T('qr.rejected')}${o.note ? ' — ' + esc(o.note) : ''}</div>` : '';
-            setTimeout(() => loadPayQr(cfg.qr_image), 0);
             qr.innerHTML = `
                 ${rejected}
-                <div class="flex flex-wrap items-center gap-2 mb-3">${terms}</div>
-                <div class="flex gap-4 items-start mb-3">
-                    <img id="pay-qr-img" alt="Payment QR" style="width:168px;min-height:168px;border-radius:10px;background:#fff;flex-shrink:0" />
+                ${!valid ? '<p class="wallet-hint">'+T('wallet.retired')+'</p>' : ''}
+                <div class="wallet-summary">
+                    ${valid ? '<img hidden id="pay-qr-img" alt="'+walletName(o.payment_method)+' QR">' : ''}
                     <div class="space-y-xs" style="min-width:0">
-                        <p class="text-[10px] text-on-surface-variant uppercase tracking-wider">${T('qr.payExactly')}</p>
+                        <p class="text-[10px] text-on-surface-variant uppercase tracking-wider">${valid ? T('qr.payExactly') : T('rc.amount')}</p>
                         <p class="font-data-mono font-bold" style="font-size:24px;color:var(--accent);line-height:1.1">${payMoney(o)}</p>
-                        <button onclick="copyText('${Number(o.amount).toFixed(2)}')" class="btn btn-outline text-[11px] py-1 px-2">${T('qr.copyAmount')}</button>
-                        ${cfg.payee ? `<p class="text-[11.5px] text-on-surface-variant pt-1">${T('qr.payee')} <b class="text-on-surface">${esc(cfg.payee)}</b></p>` : ''}
+                        <button ${valid?'':'hidden'} onclick="copyText('${Number(o.amount).toFixed(2)}')" class="btn btn-outline text-[11px] py-1 px-2">${T('qr.copyAmount')}</button>
+                        ${o.recipient ? `<p class="text-[11.5px] text-on-surface-variant pt-1">${T('qr.payee')} <b class="text-on-surface">${esc(o.recipient)}</b></p>` : ''}
                         <p class="text-[11.5px] text-on-surface-variant">${T('qr.order')} <b class="font-data-mono text-on-surface">${esc(o.order_no)}</b></p>
                     </div>
                 </div>
                 <ol class="text-[12px] text-on-surface-variant leading-relaxed mb-3" style="padding-left:18px;list-style:decimal">
-                    <li>${T('qr.s1')}</li><li>${T('qr.s2', { a: payMoney(o) })}</li><li>${T('qr.s3')}</li>
+                    ${valid ? `<li>${T('qr.s1',{wallet:walletName(o.payment_method)})}</li><li>${T('qr.s2', { a: payMoney(o) })}</li>` : ''}<li>${T('qr.s3')}</li>
                 </ol>
                 <input id="pay-ref" class="form-input" style="width:100%" maxlength="64" placeholder="${T('qr.phRef')}" value="" />
                 <div class="flex items-center gap-2 mt-2 text-[12px]">
@@ -4285,9 +4348,11 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
                     <span id="pay-proof-state" class="text-on-surface-variant">${o.has_proof ? '✓ ' + T('qr.proofOk') : ''}</span>
                 </div>
                 <button id="pay-submit-btn" onclick="paySubmit()" class="btn btn-primary w-full mt-2" style="justify-content:center">${T('qr.paid')}</button>
-                ${help}`;
+                ${change}${help}`;
+            if (valid) loadPayQr(cfg.qr_image);
         }
         async function paySubmit() {
+            const order = PAY_ORDER;
             const ref = document.getElementById('pay-ref').value.trim();
             if (ref.length < 4 && !(PAY_ORDER.has_proof && !ref)) { toast(T('qr.needRef'), 'err'); return; }
             const btn = document.getElementById('pay-submit-btn'); btn.disabled = true;
@@ -4297,8 +4362,9 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
                     body: JSON.stringify({ reference: ref })
                 });
                 const d = await r.json();
+                if (order !== PAY_ORDER) return;
                 if (!r.ok) { toast(d.detail || T('acct.fail'), 'err'); btn.disabled = false; return; }
-                PAY_ORDER = d; renderQrPay(); loadPayStatus();
+                PAY_ORDER = d; renderQrPay(); loadPayStatus(); loadOrders();
                 toast(T('qr.submitted'));
             } catch (_) { toast(T('t.netFail'), 'err'); btn.disabled = false; }
         }
@@ -4307,11 +4373,13 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
             if (!f) return;
             if (f.size > 2 * 1024 * 1024) { toast(T('qr.proofBig'), 'err'); input.value = ''; return; }
             const fd = new FormData(); fd.append('file', f);
+            const order = PAY_ORDER;
             const st = document.getElementById('pay-proof-state'); if (st) st.textContent = '…';
             try {
                 const r = await fetch(`${API}/billing/orders/${PAY_ORDER.order_no}/proof`, { method: 'POST', body: fd });
                 const d = await r.json().catch(() => ({}));
                 if (!r.ok) { toast(d.detail || T('acct.fail'), 'err'); if (st) st.textContent = ''; return; }
+                if (order !== PAY_ORDER) return;
                 PAY_ORDER.has_proof = true;
                 if (st) st.textContent = '✓ ' + T('qr.proofOk');
             } catch (_) { toast(T('t.netFail'), 'err'); if (st) st.textContent = ''; }
@@ -4329,11 +4397,11 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
             box.style.display = 'flex';
             box.innerHTML = `<span class="material-symbols-outlined text-[18px]" style="color:${color}">${icon}</span>
                 <span style="flex:1">${T('qr.banner.' + o.status, vars)}</span>
-                <button class="btn" onclick="resumePay('${esc(o.plan)}')">${T(o.status === 'submitted' ? 'qr.view' : 'qr.continue')}</button>`;
+                <button class="btn" onclick="resumePay('${esc(o.plan)}','${esc(o.order_no)}')">${T(o.status === 'submitted' ? 'qr.view' : 'qr.continue')}</button>`;
         }
-        function resumePay(planId) {
+        function resumePay(planId, orderNo) {
             const p = BILLING && BILLING.plans[planId];
-            if (p) openPayModal(planId, planLabel(planId, p.name), p.price_myr);
+            if (p) openPayModal(planId, planLabel(planId, p.name), p.price_myr, orderNo);
         }
         // ── Account: password change, deletion, forgot-password help ──
         async function changePassword() {
@@ -4491,7 +4559,13 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
             } catch (_) { toast(T('t.netFail'), 'err'); btn.disabled = false; }
         }
 
-        function closePayModal() { document.getElementById('pay-modal').classList.add('hidden'); }
+        function closePayModal() {
+            paySession++;
+            PAY_ORDER = PAY_CFG = null;
+            clearPayImage();
+            document.getElementById('pay-qr').replaceChildren();
+            document.getElementById('pay-modal').classList.add('hidden');
+        }
         function copyText(t) { if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast(T('t.copied'))); }
 
         async function changePlan(id) {

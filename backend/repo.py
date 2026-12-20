@@ -775,6 +775,7 @@ def plan_claim_reminder(tenant_id: str, key: str) -> bool:
 #  QR-payment orders
 # ════════════════════════════════════════════════════════════════
 _ORDER_FIELDS = ("order_no", "tenant_id", "email", "plan", "months", "amount", "currency",
+                 "payment_method", "recipient", "qr_version",
                  "status", "reference", "note", "created_at", "submitted_at", "decided_at")
 ORDER_OPEN = ("pending", "submitted")
 
@@ -802,7 +803,7 @@ def order_update(order_no: str, expect_status: Optional[tuple] = None, **changes
     of those states (so two operators can't both confirm it). Returns the
     updated order, or None when it is missing / in another state."""
     with _write_lock, _session() as s:
-        o = s.scalar(select(PaymentOrder).where(PaymentOrder.order_no == order_no))
+        o = s.scalar(select(PaymentOrder).where(PaymentOrder.order_no == order_no).with_for_update())
         if o is None or (expect_status and o.status not in expect_status):
             return None
         for k, v in changes.items():

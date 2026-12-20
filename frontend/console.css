@@ -250,7 +250,28 @@ main > header { background: var(--bg1) !important; gap: 12px; }
 #billing-instructions { color: var(--mut) !important; font-size: 13px; }
 .toast { pointer-events: none; }
 @media (max-width: 470px) {
-    #pay-qr-img { width: 44% !important; min-height: 0 !important; }
     #pay-qr { overflow-wrap: anywhere; }
     .toast { top: auto; bottom: 23px; right: 14px; max-width: calc(100% - 28px); }
+}
+
+#pay-modal > .glass-card { width:min(460px,94vw); }
+#pay-qr { font-size:14px; overflow-wrap:anywhere; }
+#pay-qr [hidden] { display:none !important; }
+.wallet-terms, .wallet-list { display:flex; gap:10px; margin:12px 0 18px; flex-wrap:wrap; }
+.wallet-terms button { padding:7px 12px; font-size:13px; }
+.wallet-list button { display:flex; align-items:center; gap:10px; width:100%; border:1px solid var(--line); border-radius:12px; padding:15px; background:var(--bg2); text-align:left; }
+.wallet-list button:hover, .wallet-list button:focus-visible { border-color:var(--accent); }
+.wallet-list strong { color:var(--accent); margin-left:auto; font-variant-numeric:tabular-nums; }
+.wallet-list button span { color:var(--mut); font-size:21px; }
+.wallet-hint { margin:12px 0; font-size:13px; color:var(--mut); line-height:1.7; }
+.wallet-summary { margin:16px 0; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:16px; background:var(--bg2); padding:14px; border-radius:14px; }
+.wallet-summary > div { flex:1 1 132px; }
+#pay-modal #pay-qr-img { width:min(184px,100%); max-height:235px; object-fit:contain; border-radius:8px; background:white; }
+#wallet-change { width:100%; justify-content:center; margin-top:8px; }
+@media(max-width:480px) {
+    #pay-modal > .glass-card { padding:16px; }
+    .wallet-summary { text-align:center; gap:9px; }
+    .wallet-summary > div { flex-basis:100%; }
+    .wallet-terms { gap:6px; }
+    .wallet-terms button { font-size:12px; padding:6px 8px; }
 }

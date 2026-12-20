@@ -150,6 +150,8 @@ _RULES = [
     (r"Create a free account first — demo sessions can't start a trial\.", "演示账号无法开通试用，请先注册一个免费账号。"),
     (r"This workspace has already used its free trial\.", "这个工作区已经用过免费试用了。"),
     (r"Too many trials from this network — please try again tomorrow\.", "当前网络开通试用次数过多，请明天再试。"),
+    (r"Payment details changed.*", "收款信息已更改，请重新打开付款窗口。"),
+    (r"Review the existing order.*", "请先核对当前订单，再更换付款方式。"),
     # ── payment screenshots & scan-to-pay ──
     (r"The file is empty\.", "文件是空的。"),
     (r"The (?:image|screenshot) is larger than 2 MB\.", "图片不能超过 2 MB。"),

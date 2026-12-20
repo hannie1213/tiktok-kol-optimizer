@@ -1,7 +1,7 @@
 // Service secrets remain write-only. Replacing a configuration requires fresh credentials.
 const servicePanel = (() => {
     const definitions = {
-        payment: ['收款人名称','输入钱包显示的真实姓名或企业名称。修改名称不会改变资金去向，扫码收款还需要上传收款码。',
+        payment: ['TNG 收款人名称','输入 TNG 钱包显示的真实姓名或企业名称。修改名称不会改变资金去向，扫码收款还需要上传收款码。',
             {payee:'收款人名称'}],
         email: ['邮件服务','在 Resend 验证发件域名，创建发信密钥。保存后将接管注册验证、密码重置和订单通知。',
             {from_email:'发件邮箱',operator_email:'接收付款通知的邮箱',base_url:'网站根网址（HTTPS）',api_key:'Resend API Key'},

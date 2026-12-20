@@ -61,6 +61,7 @@ def order_submitted(order: dict, base_url: str = "", has_proof: bool = False) ->
     lines = [
         "💳 Lumio: payment to check",
         f"Order {order['order_no']} · {order['plan']} × {order['months']} mo",
+        f"Method {order.get('payment_method') or 'Legacy QR'}",
         f"Amount {order['currency']} {order['amount']:.2f}",
         f"Account {order.get('email') or '-'}",
         f"Reference {order.get('reference') or '-'}" + (" · screenshot attached in admin" if has_proof else ""),
