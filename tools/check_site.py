@@ -11,6 +11,56 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_optimizer(page, width):
+    """Exercise a registered Free workspace with the results below the fold."""
+    if width < 860:
+        page.locator("#nav-toggle").click()
+    else:
+        page.set_viewport_size({"width": 980, "height": 580})
+    page.locator('.nav-item[data-page="dashboard"]').click()
+    budget = page.locator("#budget-amount")
+    run = page.locator("#run-btn")
+    feedback = page.locator("#run-feedback")
+    action = page.locator("#run-action")
+    results = page.locator("#results-section")
+
+    budget.fill("100")
+    with page.expect_response("**/optimize") as response:
+        run.click()
+    minimum = response.value.json()["min_cost"]
+    expect(feedback).to_have_attribute("data-state", "info")
+    expect(feedback).to_be_in_viewport(ratio=0.99)
+    message_box = feedback.bounding_box()
+    assistant = page.locator("#agent-fab").bounding_box()
+    if assistant:
+        assert message_box["y"] + message_box["height"] <= assistant["y"]
+    expect(results).to_be_hidden()
+    action.click()
+    assert minimum <= int(budget.input_value()) < minimum + 1
+
+    # A secondary network failure cannot erase a paid-for primary result.
+    budget.fill("5000")
+    page.route("**/optimize-plans", lambda route: route.abort())
+    run.click()
+    expect(run).to_be_disabled()
+    expect(feedback).to_have_attribute("data-state", "done", timeout=20000)
+    expect(page.locator("#biz-gmv")).to_be_in_viewport()
+    expect(page.locator("#plans-section")).to_be_hidden()
+    page.unroute("**/optimize-plans")
+
+    # An upstream error may return HTML. Don't display parser errors or the
+    # previous recommendation. The user needs an actionable, visible status.
+    page.route("**/optimize", lambda route: route.fulfill(
+        status=502, content_type="text/html", body="<h1>Bad Gateway</h1>",
+        headers={"X-Request-ID": "test-request"}))
+    run.click()
+    expect(feedback).to_contain_text("test-request")
+    expect(feedback).to_be_in_viewport(ratio=0.99)
+    expect(results).to_be_hidden()
+    expect(run).to_be_enabled()
+    page.unroute("**/optimize")
+
+
 def check_browser(browser, url, locale, width):
     context = browser.new_context(locale=locale, viewport={"width": width, "height": 860},
                                   reduced_motion="reduce")
@@ -56,6 +106,7 @@ def check_browser(browser, url, locale, width):
     expect(locator("#pay-plan-name")).to_contain_text(price)
     expect(locator("#pay-manual")).to_be_visible()
     locator("#pay-modal button").first.click()
+    check_optimizer(page, width)
 
     # An account change in another tab must discard the previous workspace.
     other = context.new_page()

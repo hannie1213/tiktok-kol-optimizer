@@ -334,6 +334,10 @@ class OptimizeResponse(BaseModel):
     countries: List[str]
     category: str
     candidates: int
+    min_cost: Optional[float] = Field(
+        default=None, exclude_if=lambda value: value is None,
+        description="Lowest matching creator fee in USD when the budget is too low.",
+    )
     best_algorithm: str
     selected_kols: List[KOLResult]
     total_cost: float
@@ -941,12 +945,15 @@ def optimize(req: OptimizeRequest, _t: str = Depends(_throttle_compute)):
     filtered = load_kols(countries=list(active_countries), category=req.category, related=True,
                          content_type=None if req.content_type == "all" else req.content_type)
 
-    if not filtered:
+    # Check the entire matching pool before charging a run or invoking any solver.
+    min_cost = min((k.cost for k in filtered), default=None)
+    if min_cost is None or min_cost > req.budget:
         return OptimizeResponse(
             budget=req.budget,
             countries=list(active_countries),
             category=req.category,
-            candidates=0,
+            candidates=len(filtered),
+            min_cost=min_cost,
             best_algorithm="none",
             selected_kols=[],
             total_cost=0.0,

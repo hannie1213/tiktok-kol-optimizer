@@ -113,7 +113,7 @@ def generate_reasons(kol: KOL, all_kols: List[KOL], lang: str = "en") -> List[st
     # ── 2. Engagement rate ────────────────────────────────────────
     eng_pct = round(kol.engagement_rate * 100, 1)
     avg_eng = sum(k.engagement_rate for k in all_kols) / len(all_kols) if all_kols else 0
-    if kol.engagement_rate >= avg_eng * 1.2:
+    if avg_eng > 0 and kol.engagement_rate >= avg_eng * 1.2:
         lift_pct = round((kol.engagement_rate / avg_eng - 1) * 100)
         if lang == "zh":
             reasons.append(f"互动率 {eng_pct}%，比候选池平均水平高出 {lift_pct}%")

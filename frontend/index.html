@@ -1271,7 +1271,7 @@
                         <span data-i18n="side.adv">Advanced settings</span>
                         <span class="material-symbols-outlined" id="adv-arrow" aria-hidden="true">expand_more</span>
                     </button>
-                    <button id="run-btn" type="button" class="btn btn-primary">
+                    <button id="run-btn" type="button" class="btn btn-primary" aria-controls="run-feedback results-section">
                         <span class="material-symbols-outlined" aria-hidden="true">bolt</span> <span data-i18n="side.run">Run optimization</span>
                     </button>
                 </div>
@@ -1293,6 +1293,11 @@
                     </div>
                 </div>
             </section>
+            <div id="run-feedback" hidden>
+                <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+                <p id="run-message" role="status" aria-live="polite" aria-atomic="true"></p>
+                <button id="run-action" type="button" hidden></button>
+            </div>
             <!-- Empty state -->
             <div id="empty-state" class="flex flex-col items-center justify-center py-32 text-center">
                 <span class="material-symbols-outlined" aria-hidden="true">manage_search</span>
@@ -2919,7 +2924,7 @@
                     // An older request can finish just after sign-in or a password reset.
                     if (ours && sentToken === AUTH_TOKEN && r.status === 401 && !u.includes('/auth/')) handleAuthExpired();
                     // 402 = plan quota hit — surface the reason and route to the upgrade page.
-                    if (r.status === 402 && typeof u === 'string' && !u.includes('/billing/') && !u.includes('/team/accept')) {
+                    if (r.status === 402 && u !== API + '/optimize' && !u.includes('/billing/') && !u.includes('/team/accept')) {
                         r.clone().json()
                             .then(d => { toast(d.detail || T('t.quota'), 'err'); showPage('billing'); })
                             .catch(() => { toast(T('t.quota'), 'err'); showPage('billing'); });
@@ -3235,6 +3240,21 @@
                 'view.biz': 'Creator lineup', 'view.tech': 'Algorithm comparison',
                 'ba.quick': 'Budget planner', 'demo.workspace': 'Demo workspace', 'demo.join': 'Sign up free',
                 'side.running': 'Optimizing…', 'empty.library': 'Browse creators',
+                'run.working': 'Comparing creator lineups for your budget…',
+                'run.waiting': 'Still calculating. You don’t need to submit again.',
+                'run.done': 'Optimization complete. Your recommended lineup is below.',
+                'run.partial': 'Your recommended lineup is ready. Alternative strategies are unavailable right now.',
+                'run.budget': 'Enter a whole number between $100 and $200,000 for your budget.',
+                'run.seed': 'Use a whole number from 0 to 9999 for the seed, or clear the field.',
+                'run.minimum': 'No creator fits {budget}. Try at least {min} or broaden your filters. No run was charged.',
+                'run.useMin': 'Set budget to {min}',
+                'run.noMatches': 'No creators match this market, category and format. Broaden the filters or add creators. No run was charged.',
+                'run.limit': 'You’ve used this month’s optimization allowance. Check your plan for details.',
+                'run.rate': 'Too many requests. Wait a minute and try again.',
+                'run.timeout': 'The calculation timed out. Check your usage before trying again.',
+                'run.error': 'Unable to load your results. Please try again later.',
+                'run.network': 'Connection interrupted. Check your network and try again.',
+                'run.reference': 'Request ID: {id}',
                 'd.previousRun': 'These results use your previous settings. Run again to apply the changes.',
                 'd.tooLow': 'No creators fit this budget. Increase the budget or broaden the filters.',
                 'empty.h': 'Find your first creator lineup', 'empty.p': 'Choose a budget, market and category to compare creator teams by predicted sales and cost.',
@@ -3362,6 +3382,21 @@
                 'view.biz': '推荐阵容', 'view.tech': '算法对比',
                 'ba.quick': '预算助手', 'demo.workspace': '演示空间', 'demo.join': '免费注册',
                 'side.running': '正在优化…', 'empty.library': '查看达人库',
+                'run.working': '正在根据预算对比达人组合…',
+                'run.waiting': '仍在计算中，请稍候，无需重复点击。',
+                'run.done': '优化完成，推荐阵容如下。',
+                'run.partial': '已生成推荐阵容，其他策略暂时无法加载。',
+                'run.budget': '请输入 100 至 200,000 之间的整数预算，单位为美元。',
+                'run.seed': '随机种子请填 0 至 9999 之间的整数，或留空。',
+                'run.minimum': '当前预算 {budget} 低于所有匹配达人的报价。请将预算调至至少 {min}，或放宽筛选条件。本次未扣次数。',
+                'run.useMin': '将预算设为 {min}',
+                'run.noMatches': '达人库中没有同时符合所选市场、品类和投放形式的达人。请放宽筛选条件或添加达人。本次未扣次数。',
+                'run.limit': '本月优化次数已用完，可在「套餐与计费」查看用量和额度。',
+                'run.rate': '操作过于频繁，请等一分钟再试。',
+                'run.timeout': '本次计算超时。请先在「套餐与计费」核对用量，再决定是否重试。',
+                'run.error': '暂时无法加载优化结果，请稍后重试。',
+                'run.network': '网络连接中断，请检查网络后重试。',
+                'run.reference': '请求编号 {id}',
                 'd.previousRun': '下方结果来自上一次投放设置。请重新运行优化以应用更改。',
                 'd.tooLow': '当前预算下没有合适的达人，请提高预算或放宽筛选条件。',
                 'empty.h': '寻找合适的达人组合', 'empty.p': '选择预算、市场和品类，比较各组达人的预计销售额和投放成本。',
@@ -5783,65 +5818,162 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
         document.querySelector('.launch-fields').addEventListener('input', updateSettingsNotice);
         document.querySelector('.launch-fields').addEventListener('change', updateSettingsNotice);
 
-        document.getElementById('run-btn').addEventListener('click', async () => {
-            if (!budgetAmount.reportValidity()) return;
-            if (!document.getElementById('adv-panel').classList.contains('hidden') && !document.getElementById('seed-input').reportValidity()) return;
-            showPage('dashboard');
-            const btn = document.getElementById('run-btn');
-            btn.disabled = true;
-            btn.setAttribute('aria-busy', 'true');
-            btn.firstElementChild.classList.add('animate-spin');
-            btn.firstElementChild.textContent = 'refresh';
-            btn.lastElementChild.dataset.i18n = 'side.running';
-            btn.lastElementChild.textContent = T('side.running');
-            const payload = { budget: parseInt(budgetSlider.value), countries: getSelectedCountries(), category: document.getElementById('category-select').value, content_type: document.getElementById('content-type-select').value, seed: getSeed() };
-            try {
-                const [optRes, plansRes] = await Promise.all([
-                    fetch(API + '/optimize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
-                    fetch(API + '/optimize-plans', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-                ]);
-                if (!optRes.ok) { const err = await optRes.json(); throw new Error(err.detail || T('acct.fail')); }
-                const data = await optRes.json();
-                const plans = plansRes.ok ? (await plansRes.json()).plans : null;
-                if (!data.selected_kols.length) {
-                    // Never leave a prior recommendation actionable for a run with no matches.
-                    lastOptimizeData = lastPayload = allPlansData = null;
-                    document.getElementById('results-section').classList.add('hidden');
-                    document.getElementById('empty-state').classList.remove('hidden');
-                    const message = document.querySelector('#empty-state p');
-                    message.dataset.i18n = data.candidates ? 'd.tooLow' : 'd.noCreators';
-                    message.textContent = T(message.dataset.i18n);
-                    if (data.candidates) refreshBilling();
-                    return;
+        const runButton = document.getElementById('run-btn');
+        const runFeedback = document.getElementById('run-feedback');
+        const runAction = document.getElementById('run-action');
+        const resultsSection = document.getElementById('results-section');
+        const emptyState = document.getElementById('empty-state');
+        let runNotice = null;
+
+        function renderRunNotice() {
+            if (!runNotice) return;
+            const { state, key, params, action } = runNotice;
+            runFeedback.dataset.state = state;
+            runFeedback.firstElementChild.textContent = {
+                busy: 'refresh', done: 'check_circle', info: 'tune', error: 'warning'
+            }[state];
+            document.getElementById('run-message').textContent = T(key, params)
+                + (params.id ? ' ' + T('run.reference', params) : '');
+            runAction.hidden = !action;
+            runAction.textContent = action ? T(action.label, params) : '';
+            runAction.onclick = action?.click || null;
+        }
+        document.addEventListener('lumio:language', renderRunNotice);
+
+        function showRunNotice(state, key, params = {}, action = null) {
+            runNotice = { state, key, params, action };
+            runFeedback.hidden = false;
+            renderRunNotice();
+            if (!document.getElementById('page-dashboard').classList.contains('hidden') && document.getElementById('landing-page').hidden) {
+                // On short desktop windows the entire result used to be below the fold.
+                runFeedback.scrollIntoView({block: state === 'done' ? 'start' : 'nearest'});
+            }
+        }
+
+        function clearRunNotice() {
+            if (runButton.disabled || !runNotice) return;
+            runNotice = null;
+            runFeedback.hidden = true;
+            emptyState.classList.toggle('hidden', Boolean(lastOptimizeData));
+        }
+        document.getElementById('launch-bar').addEventListener('input', clearRunNotice);
+
+        function showEmptyRun(data, payload) {
+            if (!data.candidates) {
+                showRunNotice('info', 'run.noMatches', {}, {
+                    label: 'empty.library', click: () => showPage('creators')
+                });
+                return;
+            }
+            const minimum = Math.ceil(data.min_cost);
+            if (!minimum || minimum > Number(budgetAmount.max)) {
+                showRunNotice('info', 'd.tooLow');
+                return;
+            }
+            showRunNotice('info', 'run.minimum', { budget: fmt(payload.budget), min: fmt(minimum) }, {
+                label: 'run.useMin',
+                click: () => {
+                    budgetAmount.value = minimum;
+                    budgetAmount.dispatchEvent(new Event('input', { bubbles: true }));
+                    budgetAmount.focus();
                 }
-                // Pre-fetch enhanced KOL data for enriched cards
-                try {
-                    const firstCountry = (payload.countries && payload.countries.length > 0) ? payload.countries[0] : '';
-                    const kolParams = new URLSearchParams({ limit: 200, country: firstCountry, category: payload.category });
-                    const kolRes = await fetch(`${API}/kols?${kolParams}`);
-                    if (kolRes.ok) {
-                        const kolData = await kolRes.json();
-                        enhancedKolMap = {};
-                        kolData.kols.forEach(k => { enhancedKolMap[k.id] = k; });
-                    }
-                } catch (_) { enhancedKolMap = {}; }
+            });
+        }
+
+        // A failed secondary request must never discard a successful, metered run.
+        async function optionalRunData(url, options) {
+            try {
+                const response = await fetch(url, options);
+                if (response.ok) return await response.json();
+            } catch (_) { /* Recommendations also work without these details. */ }
+            return null;
+        }
+
+        runButton.addEventListener('click', async () => {
+            if (runButton.disabled) return;
+            const seedInput = document.getElementById('seed-input');
+            if (!budgetAmount.validity.valid) {
+                showRunNotice('error', 'run.budget');
+                budgetAmount.reportValidity();
+                return;
+            }
+            if (!document.getElementById('adv-panel').classList.contains('hidden') && !seedInput.validity.valid) {
+                showRunNotice('error', 'run.seed');
+                seedInput.reportValidity();
+                return;
+            }
+            const payload = {
+                budget: budgetAmount.valueAsNumber, countries: getSelectedCountries(),
+                category: document.getElementById('category-select').value,
+                content_type: document.getElementById('content-type-select').value, seed: getSeed()
+            };
+            const request = new AbortController();
+            const timeout = setTimeout(() => request.abort(), 60000);
+            const slow = setTimeout(() => showRunNotice('busy', 'run.waiting'), 6000);
+            const billingAction = { label: 'side.nav.billing', click: () => showPage('billing') };
+            let extraTimeout;
+            let response;
+            try {
+                runButton.disabled = true;
+                runButton.setAttribute('aria-busy', 'true');
+                runButton.firstElementChild.classList.add('animate-spin');
+                runButton.firstElementChild.textContent = 'refresh';
+                runButton.lastElementChild.dataset.i18n = 'side.running';
+                runButton.lastElementChild.textContent = T('side.running');
+                // Don't offer to save an earlier lineup as the result of this attempt.
+                lastOptimizeData = lastPayload = allPlansData = null;
+                resultsSection.classList.add('hidden');
+                emptyState.classList.add('hidden');
+                showRunNotice('busy', 'run.working');
+                const options = {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload), signal: request.signal
+                };
+                const primary = fetch(API + '/optimize', options);
+                const strategies = optionalRunData(API + '/optimize-plans', options);
+                response = await primary;
+                if (response.status === 401) return; // The shared fetch handler reopens sign-in.
+                if (response.status === 402) return showRunNotice('info', 'run.limit', {}, billingAction);
+                if (response.status === 429) return showRunNotice('info', 'run.rate');
+                if (!response.ok) throw new Error('Optimization failed');
+                const data = await response.json();
+                clearTimeout(timeout);
+                if (!data.selected_kols.length) return showEmptyRun(data, payload);
+
+                // Allow at most two additional seconds for strategies and enrichment.
+                // Cancel outstanding reads on every exit, including empty results.
+                extraTimeout = setTimeout(() => request.abort(), 2000);
+                const query = new URLSearchParams({limit: 200, country: payload.countries[0] || '', category: payload.category});
+                const [extra, library] = await Promise.all([
+                    strategies, optionalRunData(API + '/kols?' + query, {signal: request.signal})
+                ]);
+                enhancedKolMap = {};
+                for (const k of library?.kols || []) enhancedKolMap[k.id] = k;
                 lastOptimizeData = data;
                 lastPayload = payload;
                 updateSettingsNotice();
                 renderDashboard(data, payload);
-                renderPlans(plans, data);
-                if (window.innerWidth <= 900 && !document.getElementById('page-dashboard').classList.contains('hidden')) {
-                    document.getElementById('results-section').scrollIntoView({block: 'start'});
+                renderPlans(extra?.plans, data);
+                showRunNotice('done', extra?.plans ? 'run.done' : 'run.partial');
+                refreshBilling();
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    showRunNotice('error', 'run.timeout', {}, billingAction);
+                } else {
+                    showRunNotice('error', response ? 'run.error' : 'run.network',
+                        {id: response?.headers.get('X-Request-ID')});
                 }
-                refreshBilling();   // keep the plan badge / metered usage fresh
-            } catch (e) { showError(e.message.includes('fetch') ? T('t.backendDown') : '⚠️ ' + e.message); }
-            finally {
-                btn.disabled = false;
-                btn.removeAttribute('aria-busy');
-                btn.firstElementChild.classList.remove('animate-spin');
-                btn.firstElementChild.textContent = 'bolt';
-                btn.lastElementChild.dataset.i18n = 'side.run';
-                btn.lastElementChild.textContent = T('side.run');
+            } finally {
+                clearTimeout(timeout);
+                clearTimeout(slow);
+                clearTimeout(extraTimeout);
+                request.abort();
+                runButton.disabled = false;
+                runButton.removeAttribute('aria-busy');
+                runButton.firstElementChild.classList.remove('animate-spin');
+                runButton.firstElementChild.textContent = 'bolt';
+                runButton.lastElementChild.dataset.i18n = 'side.run';
+                runButton.lastElementChild.textContent = T('side.run');
             }
         });
 

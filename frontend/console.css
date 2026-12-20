@@ -115,6 +115,19 @@ main > header { background: var(--bg1) !important; gap: 12px; }
 .launch-actions { border-top: 1px solid var(--hair); padding-top: 16px; }
 #run-btn { padding: 11px 22px; min-width: 188px; border-radius: 9px; }
 #run-btn:disabled { cursor: progress; opacity: .8; }
+#run-feedback:not([hidden]) {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 12px 16px; font-size: 14px; line-height: 1.55; color: var(--ink);
+    background: rgba(var(--accent-rgb),.06); border: 1px solid rgba(var(--accent-rgb),.17);
+    /* Leave the action clear of the floating assistant when scrolling to it. */
+    border-radius: 12px; scroll-margin: 80px 0 92px; overflow-wrap: anywhere;
+}
+#run-feedback > .material-symbols-outlined { color: var(--accent); font-size: 20px; }
+#run-feedback[data-state="error"] { border-color: var(--hair2); background: var(--bg1); }
+#run-feedback[data-state="error"] > .material-symbols-outlined { color: var(--ink); }
+#run-message { flex: 1 1 230px; }
+#run-action { font-weight: 600; color: var(--accent); padding: 5px 0; }
+#run-action:hover { text-decoration: underline; }
 #adv-panel { max-width: 440px; }
 #adv-panel p, #adv-panel button { font-size: 12px; color: var(--mut); }
 #empty-state { padding: 55px 14px; gap: 12px; }
