@@ -9,7 +9,7 @@ animate one product photo.
 Provider
 --------
 Replicate's HTTP API (https://replicate.com/docs/reference/http):
-  POST /v1/predictions        {"version": "<owner>/<model>", "input": {...}}
+  POST /v1/models/{owner}/{model}/predictions   {"input": {...}}
   GET  /v1/predictions/{id}   status: starting | processing | succeeded | failed | canceled
 Outputs are deleted by Replicate an hour after the run, so a finished clip is
 downloaded once and kept under VIDEO_DIR/<tenant>/<job>.mp4 — or, when an
@@ -58,6 +58,7 @@ from backend.auth import current_user, require_tenant
 from backend.billing import PLANS, plan_limits
 from backend import objstore
 from backend.db import VIDEO_DIR
+from backend.service_config import get_config
 
 router = APIRouter()
 log = logging.getLogger("kol.aivideo")
@@ -76,8 +77,12 @@ _DATA_URL = re.compile(r"^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$")
 _lock = threading.Lock()
 
 
+def _token():
+    return get_config("ai_video").get("api_key", TOKEN)
+
+
 def enabled() -> bool:
-    return bool(TOKEN)
+    return bool(_token())
 
 
 def _now() -> datetime:
@@ -92,7 +97,7 @@ def _month() -> str:
 def _request(method: str, url: str, body: Optional[dict] = None, extra: Optional[dict] = None) -> dict:
     req = urllib.request.Request(url, method=method,
                                  data=json.dumps(body).encode("utf-8") if body is not None else None)
-    req.add_header("Authorization", "Bearer " + TOKEN)
+    req.add_unredirected_header("Authorization", "Bearer " + _token())
     req.add_header("Content-Type", "application/json")
     for k, v in (extra or {}).items():
         req.add_header(k, v)
@@ -102,6 +107,9 @@ def _request(method: str, url: str, body: Optional[dict] = None, extra: Optional
 
 def provider_create(model_input: dict) -> dict:
     # Cancel-After stops a stuck run from billing indefinitely.
+    if re.fullmatch(r"[\w.-]+/[\w.-]+", MODEL):
+        return _request("POST", f"{API_BASE}/models/{MODEL}/predictions", {"input": model_input},
+                        {"Cancel-After": "20m"})
     return _request("POST", API_BASE + "/predictions", {"version": MODEL, "input": model_input},
                     {"Cancel-After": "20m"})
 
@@ -113,7 +121,9 @@ def provider_get(prediction_id: str) -> dict:
 def provider_download(url: str, path: str) -> int:
     """Save the output file; returns its size. Output files may need the token."""
     req = urllib.request.Request(url)
-    req.add_header("Authorization", "Bearer " + TOKEN)
+    if req.type == 'https' and (req.host in ('api.replicate.com', 'replicate.delivery')
+                                or req.host.endswith('.replicate.delivery')):
+        req.add_unredirected_header("Authorization", "Bearer " + _token())
     size = 0
     with urllib.request.urlopen(req, timeout=120) as r, open(path + ".part", "wb") as f:
         while True:

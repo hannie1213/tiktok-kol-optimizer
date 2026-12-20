@@ -12,6 +12,8 @@ import logging
 import os
 import urllib.request
 
+from backend.service_config import get_config
+
 log = logging.getLogger("notify")
 
 TOKEN = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
@@ -19,7 +21,17 @@ CHAT_ID = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
 
 
 def enabled() -> bool:
-    return bool(TOKEN and CHAT_ID)
+    return bool(get_config('telegram') or TOKEN and CHAT_ID)
+
+
+def send_bot(cfg, text):
+    req = urllib.request.Request(
+        "https://api.telegram.org/bot" + cfg['bot_token'] + "/sendMessage",
+        data=json.dumps({"chat_id": cfg['chat_id'], "text": text[:4000], "disable_web_page_preview": True}).encode(),
+        headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        if not json.load(resp).get("ok"):
+            raise ValueError("Telegram rejected the message")
 
 
 def _post(method: str, body: dict) -> None:
@@ -34,10 +46,14 @@ def telegram(text: str) -> bool:
     if not enabled():
         return False
     try:
+        cfg = get_config("telegram")
+        if cfg:
+            send_bot(cfg, text)
+            return True
         _post("sendMessage", {"chat_id": CHAT_ID, "text": text[:4000], "disable_web_page_preview": True})
         return True
-    except Exception as e:          # noqa: BLE001 — an alert must never break the request
-        log.warning("telegram alert failed: %s", e)
+    except Exception:          # noqa: BLE001 — an alert must never break the request
+        log.warning("telegram alert failed")
         return False
 
 

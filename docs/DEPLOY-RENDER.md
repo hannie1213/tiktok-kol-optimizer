@@ -10,14 +10,14 @@
 ## 一、第一次部署（约 10 分钟）
 
 1. 用 GitHub 账号登录 <https://render.com>，在 Billing 里绑定一张银行卡。
-2. 点右上角 **New → Blueprint**，选择 `tiktok-kol-optimizer` 仓库，分支选 `master`。
+2. 点右上角 **New → Blueprint**，选择 `tiktok-kol-optimizer` 仓库，分支选包含新版的 `codex/lumio-commercial-site`。
    Render 会读取仓库里的 `render.yaml`，自动创建：
    - 网站服务 `kol-optimizer`（Docker）
    - 数据库 `lumio-db`（PostgreSQL）
    - 随机生成的 `JWT_SECRET`（登录签名）和 `ADMIN_KEY`（运营后台密钥）
 3. 页面会列出需要你填的变量，第一次可以**全部留空**，直接点 **Apply**。
 4. 等 5 分钟左右，构建完成后打开 Render 给的网址（通常是 `https://kol-optimizer.onrender.com`），注册一个账号试用。
-5. 之后每次合并代码到 `master`，Render 会自动重新部署。
+5. 开启 Auto-Deploy 后，向所选分支推送代码会触发部署。已有服务只需在 Deploys 检查最新提交是否为 Live，无需重复创建。
 
 ## 二、打开运营后台
 
@@ -26,6 +26,29 @@
 3. 在后台可以看用户、审核付款、开通套餐、清理演示账号。
 
 `ADMIN_KEY` 等于后台密码，不要发给别人。怀疑泄露时在 Environment 里改成新的随机值（至少 16 位）即可。
+
+## 已部署网站如何开通服务
+
+打开 `/admin.html#system`，使用 Render → 你的 Web Service → Environment 中的 `ADMIN_KEY` 登录。在「系统状态」中操作。
+
+| 功能 | 操作 | 如何核对 |
+|---|---|---|
+| 收款 | 点击「设置收款人」，再点「上传 / 更换」上传真实的 DuitNow 或 TNG 收款码 | 用钱包扫码核对收款人。商家提交后，在「付款订单」核实到账再开通套餐 |
+| 邮件 | 在 [Resend](https://resend.com/domains) 验证域名，在「邮件服务」填写发件邮箱、通知邮箱、网站 HTTPS 根网址及发信密钥 | 点击「发送测试」并检查通知邮箱。自定义域名需先在 Render 设置 `APP_BASE_URL` |
+| AI 助手 | 点「配置服务」，填写 [DeepSeek](https://platform.deepseek.com/api_keys) 密钥 | 点「测试连接」，再确认账户余额 |
+| AI 视频 | 填写 [Replicate](https://replicate.com/account/api-tokens) 令牌 | 点「测试连接」，按第 5.1 节设置持久存储 |
+| Telegram | 按第 5.2 节取得机器人令牌和聊天 ID，填入可信会话的信息 | 点「发送测试」并查看该聊天 |
+
+后台设置保存后立即生效。AI 测试只验证账号连接，实际生成按供应商定价计费。邮件和 Telegram 测试会向指定收件人发送真实消息。
+
+后台保存的配置优先于下文的环境变量，移除后回退到环境变量。密钥加密保存在数据库里，不能在页面回看。默认从正式 `JWT_SECRET` 派生加密密钥。若要单独管理，请在首次保存前设置至少 32 个随机字符的 `SERVICE_CONFIG_SECRET`。更换有效加密密钥后需要重新输入配置。不要将密钥发到聊天、截图或公开仓库。
+
+## 商家如何导入数据
+
+1. 登录商家账号，进入「达人库」，在「达人广场」「店铺结算」或「分析平台」点击「导入或连接」。
+2. 下载模板，用实际数据替换示例，上传 CSV、XLSX 或 JSON。每次最多 500 行。新增达人选「达人广场」，更新已有达人的指标选「分析平台」。
+3. 店铺结算需先保存一份投放，再选择投放下载专属模板。用美元填写成交金额，无成交填 0。佣金和订单数可以整列留空。核对预览后再确认，确认会完成复盘并校准预测，无法覆盖。
+4. 需要自动推送时，由正式工作区所有者进入「API 推送」生成专属密钥，按[接口文档](API_SPEC.md#12-api-integrations)让自己的系统发送数据。密钥只显示一次，可随时撤销。平台原生授权直连仍需另行审批和接入。
 
 ## 三、收款设置（扫码付款）
 
@@ -73,7 +96,7 @@
 ## 六、绑定自己的域名
 
 在 `kol-optimizer` 服务 → **Settings → Custom Domains** 添加域名，按提示在域名商那里加一条 CNAME 记录，HTTPS 证书自动签发。
-绑定后把 `APP_BASE_URL` 改成新域名。
+绑定后把 `APP_BASE_URL` 改成新域名。若已在后台设置邮件服务，也请更新其中的网站根网址。
 
 ## 七、备份与注意事项
 

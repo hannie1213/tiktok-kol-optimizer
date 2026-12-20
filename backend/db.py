@@ -143,6 +143,16 @@ class TeamInvite(Base):
     status: Mapped[str] = mapped_column(String(16), default="pending")   # pending | accepted | revoked
 
 
+class DataSource(Base):
+    """One revocable, write-only credential per workspace and source."""
+    __tablename__ = "source_connections"
+    tenant_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    source: Mapped[str] = mapped_column(String(30), primary_key=True)
+    digest: Mapped[str | None] = mapped_column(String(64), unique=True)
+    password_version: Mapped[str | None] = mapped_column(String(16))
+    last_sync_at: Mapped[str | None] = mapped_column(String(40))
+
+
 class Kol(Base):
     """A creator in one tenant's library. `kol_id` is the per-tenant public id
     the API exposes (unchanged from the JSON era); the surrogate `id` is
@@ -420,7 +430,14 @@ def _migrate_added_columns():
 
 
 def init_db():
-    Base.metadata.create_all(engine)
+    if engine.dialect.name == "postgresql":
+        # Render starts multiple workers together. Serialize table creation on updates.
+        from sqlalchemy import text
+        with engine.begin() as conn:
+            conn.execute(text("SELECT pg_advisory_xact_lock(764221931)"))
+            Base.metadata.create_all(conn)
+    else:
+        Base.metadata.create_all(engine)
     _migrate_added_columns()
 
 

@@ -1,5 +1,5 @@
 /* Workspace palette and navigation */
-:is(#console-sidebar, main, #agent-panel, .modal-overlay) {
+:is(#console-sidebar, main, #agent-panel, .modal-overlay, #api-connect-modal) {
     --font-ui: 'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
     --accent: #aea8ff;
     --accent-rgb: 174,168,255;
@@ -16,7 +16,7 @@
     --dim: #9da5c1;
     font-family: var(--font-ui);
 }
-html[data-theme="light"] :is(#console-sidebar, main, #agent-panel, .modal-overlay) {
+html[data-theme="light"] :is(#console-sidebar, main, #agent-panel, .modal-overlay, #api-connect-modal) {
     --accent: #493bda;
     --accent-rgb: 73,59,218;
     --bg0: #f6f7fb;

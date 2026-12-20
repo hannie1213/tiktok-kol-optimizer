@@ -409,3 +409,23 @@ body:has(#drawer[open]), body:has(.menu-open) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Connection settings */
+#service-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); }
+#service-grid .panel { display:flex; flex-direction:column; gap:12px; }
+#service-grid .form-row { margin-top:auto; }
+#service-grid p { overflow-wrap:anywhere; }
+#payee-info, #payee-control { margin-top:9px; overflow-wrap:anywhere; }
+#service-dialog { margin:auto; padding:24px; width:min(490px,94vw); max-height:90dvh; color:var(--ink); }
+#service-dialog::backdrop { background:#0b102e73; }
+#service-dialog a { color:var(--cy); }
+#service-dialog .note { margin:12px 0; line-height:1.8; }
+#service-dialog label { display:block; margin-top:13px; font-size:13px; font-weight:600; }
+#service-dialog input { width:100%; display:block; margin-top:5px; font-size:15px; font-weight:400; }
+#service-dialog footer { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; flex-wrap:wrap; }
+#service-remove { margin-right:auto; }
+@media(max-width:720px) {
+    #service-grid { grid-template-columns:1fr; }
+    #service-dialog { padding:16px; }
+    #service-dialog .btn { padding-inline:10px; }
+}

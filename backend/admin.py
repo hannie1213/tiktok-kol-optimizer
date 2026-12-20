@@ -463,7 +463,8 @@ def status():
     whether each secret is SET, never its value."""
     from backend import aivideo, jobs, notify, objstore, payments    # deferred: payments imports this module
     from backend.db import engine
-    copilot_key = bool(os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("AGENT_API_KEY"))
+    from backend import agent
+    copilot_key = agent.enabled()
     return {
         "app_env": settings.APP_ENV,
         "production": settings.IS_PRODUCTION,
@@ -472,13 +473,13 @@ def status():
         "database": engine.url.get_backend_name(),
         "email": {
             "enabled": mailer.enabled(),
-            "from": mailer.SMTP_FROM or None,
-            "base_url": mailer.APP_BASE_URL or None,
-            "operator_email_set": bool(settings.OPERATOR_EMAIL),
+            "from": mailer.resend_config().get("from_email", mailer.SMTP_FROM) or None,
+            "base_url": mailer.base_url() or None,
+            "operator_email_set": bool(mailer.operator_email()),
         },
         "payments": {
             "enabled": payments.enabled(),
-            "payee": settings.PAY_PAYEE_NAME or None,
+            "payee": payments.payee() or None,
             "currency": settings.PAY_CURRENCY,
             "prices": {pid: payments.list_price(pid, 1)
                        for pid, p in PLANS.items() if p["price_myr"] > 0},

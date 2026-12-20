@@ -20,6 +20,7 @@ Lumio is an independent tool. It is not affiliated with, endorsed by or sponsore
 | **Optimizer** | Six optimization algorithms compete on your creator pool; the winning lineup comes with predicted GMV, ROI, a likely range and three risk profiles (aggressive / balanced / safe). |
 | **Explainable picks** | Every creator comes with data-driven reasons ("Malaysia audience fit 92%", "engagement 87% above the category average"). |
 | **Creator library** | Starts from ~300 real creators across six SEA markets; add your own by form, CSV / Excel (FastMoss exports supported) or the Lumio Creator Capture Chrome extension. Estimated fees are flagged until you enter real quotes. |
+| **Data sources** | Import creator profiles, update analytics and settle campaigns using CSV, XLSX, JSON or the [push API](docs/API_SPEC.md#12-api-integrations). Operators can configure email, payments, AI and Telegram under `/admin.html#system`. |
 | **Explore pool** | An opt-in shared pool of creators other sellers captured. New entries stay private until a second workspace confirms them or the operator approves them, so no fake data gets in. |
 | **Campaigns & self-calibration** | Save a lineup as a campaign, log real GMV, and predictions recalibrate per market, category and creator. |
 | **Collaborations, contracts, templates** | Outreach pipeline, message log, contract tracking and reusable message templates. |

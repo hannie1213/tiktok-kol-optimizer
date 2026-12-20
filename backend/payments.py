@@ -64,6 +64,7 @@ from backend import growth, mailer, notify, ratelimit, repo, settings
 from backend.admin import _audit, _require_admin
 from backend.auth import DEMO_SUFFIX, require_owner, require_tenant
 from backend.billing import PLANS, TERMS, term_end
+from backend.service_config import get_config
 
 router = APIRouter()
 log = logging.getLogger("kol.pay")
@@ -84,6 +85,10 @@ def _now() -> datetime:
 def _qr() -> Optional[dict]:
     doc = repo.system_get(_QR_KEY)
     return doc if doc and doc.get("data") else None
+
+
+def payee():
+    return get_config('payment').get('payee', settings.PAY_PAYEE_NAME)
 
 
 def enabled() -> bool:
@@ -168,7 +173,7 @@ def pay_config(_t: str = Depends(require_tenant)):
     return {
         "enabled": on,
         "qr_image": "/billing/pay-qr" if on else None,
-        "payee": settings.PAY_PAYEE_NAME or None,
+        "payee": payee() or None,
         "currency": settings.PAY_CURRENCY,
         "terms": list(TERMS),
         "prices": {pid: {str(m): list_price(pid, m) for m in TERMS}
@@ -250,8 +255,8 @@ def submit_order(order_no: str, req: SubmitRequest, background: BackgroundTasks,
     if updated is None:
         raise HTTPException(status_code=409, detail=f"This order is already {order['status']}.")
     log.info("order submitted %s", updated["order_no"])
-    if settings.OPERATOR_EMAIL:
-        background.add_task(mailer.send_order_to_operator, settings.OPERATOR_EMAIL, updated,
+    if recipient := mailer.operator_email():
+        background.add_task(mailer.send_order_to_operator, recipient, updated,
                             mailer.base_url())
     if notify.enabled():
         background.add_task(notify.order_submitted, updated, mailer.base_url(), has_proof)

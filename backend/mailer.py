@@ -1,5 +1,5 @@
 """
-Transactional email — SMTP via the standard library (no extra dependency).
+Transactional email via Resend HTTPS or an SMTP relay.
 
 Works with any SMTP relay (Resend, Brevo, Mailgun, Amazon SES, Gmail/Outlook
 app passwords, Tencent/Aliyun enterprise mail …).
@@ -32,6 +32,10 @@ from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 from typing import Optional
 
+import httpx
+
+from backend.service_config import get_config
+
 log = logging.getLogger("kol.mail")
 
 SMTP_HOST = (os.environ.get("SMTP_HOST") or "").strip()
@@ -45,12 +49,35 @@ APP_BASE_URL = (os.environ.get("APP_BASE_URL") or "").strip().rstrip("/")
 BRAND = "Lumio"
 
 
+def resend_config():
+    cfg = get_config('email')
+    if not cfg and os.environ.get('RESEND_API_KEY') and SMTP_FROM and APP_BASE_URL:
+        cfg = dict(api_key=os.environ['RESEND_API_KEY'], from_email=SMTP_FROM, base_url=APP_BASE_URL)
+    return cfg
+
+
+def operator_email():
+    from backend import settings
+    return get_config('email').get('operator_email', settings.OPERATOR_EMAIL)
+
+
 def enabled() -> bool:
-    return bool(SMTP_HOST and SMTP_FROM)
+    return bool(resend_config() or SMTP_HOST and SMTP_FROM)
+
+
+def resend(cfg, to, subject, text, html_body=None):
+    body = {"from": cfg["from_email"], "to": [to], "subject": subject, "text": text}
+    if html_body:
+        body["html"] = html_body
+    httpx.post("https://api.resend.com/emails", json=body,
+               headers={"Authorization": "Bearer " + cfg["api_key"]}, timeout=20).raise_for_status()
 
 
 def base_url(request=None) -> str:
     """Origin for links in emails: APP_BASE_URL, else (dev only) the request's."""
+    cfg = get_config('email')
+    if cfg:
+        return cfg['base_url']
     if APP_BASE_URL:
         return APP_BASE_URL
     if request is not None:
@@ -76,6 +103,14 @@ def _deliver(msg: EmailMessage):
 
 def send(to: str, subject: str, text: str, html_body: Optional[str] = None) -> bool:
     """Send one email. Returns False (and logs) instead of raising."""
+    cfg = resend_config()
+    if cfg:
+        try:
+            resend(cfg, to, subject, text, html_body)
+            return True
+        except Exception:
+            log.warning("Resend delivery failed")
+            return False
     if not enabled():
         return False
     msg = EmailMessage()

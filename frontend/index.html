@@ -785,6 +785,8 @@
     <link href="/landing.css" rel="stylesheet" />
     <link href="/auth.css" rel="stylesheet" />
     <link href="/console.css" rel="stylesheet" />
+    <link href="/connections.css" rel="stylesheet" />
+    <script src="/connections.js" defer></script>
 </head>
 
 <body class="font-body-base text-on-background antialiased overflow-hidden">
@@ -1658,7 +1660,7 @@
                         <span data-i18n="cr.dataSources">Data Sources</span>
                     </h3>
                     <span class="text-[11px] text-outline bg-surface-container-low px-sm py-xs rounded-full" data-i18n="cr.pulled">
-                        KOL data is pulled from all connected sources
+                        CSV · Excel · JSON · API
                     </span>
                 </div>
                 <div class="grid grid-cols-4 gap-md">
@@ -1699,56 +1701,7 @@
                         </div>
                     </div>
 
-                    <!-- Creator marketplace API — COMING SOON -->
-                    <div class="glass-card rounded-xl p-md flex flex-col gap-sm cursor-pointer hover:border-primary/30 transition-colors" onclick="openApiConnectModal('tiktok_creator')" style="border:1px solid rgba(var(--tint),0.06)">
-                        <div class="flex items-start justify-between">
-                            <div class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-outline text-[20px]">movie</span>
-                                <span class="font-label-md text-on-surface text-sm font-semibold" data-i18n="cr.marketplace">Creator Marketplace</span>
-                            </div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full" style="background:rgba(var(--tint),0.07);color:#888" data-i18n="cr.comingSoon">Coming Soon</span>
-                        </div>
-                        <p class="text-[11px] text-outline leading-relaxed" data-i18n="cr.cmDesc">Sync KOL profiles, follower counts, engagement stats and audience demographics directly from the creator marketplace.</p>
-                        <div class="mt-auto pt-sm border-t border-outline-variant">
-                            <button class="btn btn-outline text-[12px] py-1 px-3 w-full opacity-60 cursor-not-allowed flex items-center justify-center gap-1">
-                                <span class="material-symbols-outlined text-[14px]">link</span><span data-i18n="cr.connectApi">Connect API</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Shop partner API — COMING SOON -->
-                    <div class="glass-card rounded-xl p-md flex flex-col gap-sm cursor-pointer hover:border-primary/30 transition-colors" onclick="openApiConnectModal('tiktok_shop')" style="border:1px solid rgba(var(--tint),0.06)">
-                        <div class="flex items-start justify-between">
-                            <div class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-outline text-[20px]">storefront</span>
-                                <span class="font-label-md text-on-surface text-sm font-semibold" data-i18n="cr.shopApi">Shop API</span>
-                            </div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full" style="background:rgba(var(--tint),0.07);color:#888" data-i18n="cr.comingSoon">Coming Soon</span>
-                        </div>
-                        <p class="text-[11px] text-outline leading-relaxed" data-i18n="cr.shopDesc">Pull real GMV and commission data from your shop affiliate campaigns. Sync actual sales attribution automatically.</p>
-                        <div class="mt-auto pt-sm border-t border-outline-variant">
-                            <button class="btn btn-outline text-[12px] py-1 px-3 w-full opacity-60 cursor-not-allowed flex items-center justify-center gap-1">
-                                <span class="material-symbols-outlined text-[14px]">link</span><span data-i18n="cr.connectApi">Connect API</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Third-Party Analytics — COMING SOON -->
-                    <div class="glass-card rounded-xl p-md flex flex-col gap-sm cursor-pointer hover:border-primary/30 transition-colors" onclick="openApiConnectModal('third_party')" style="border:1px solid rgba(var(--tint),0.06)">
-                        <div class="flex items-start justify-between">
-                            <div class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-outline text-[20px]">bar_chart_4_bars</span>
-                                <span class="font-label-md text-on-surface text-sm font-semibold" data-i18n="cr.anaPlatforms">Analytics Platforms</span>
-                            </div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full" style="background:rgba(var(--tint),0.07);color:#888" data-i18n="cr.comingSoon">Coming Soon</span>
-                        </div>
-                        <p class="text-[11px] text-outline leading-relaxed" data-i18n="cr.anaDesc">Integrate with AsiaKOL, Cube Asia, Nox Influencer or similar SEA analytics platforms for enriched KOL profiles.</p>
-                        <div class="mt-auto pt-sm border-t border-outline-variant">
-                            <button class="btn btn-outline text-[12px] py-1 px-3 w-full opacity-60 cursor-not-allowed flex items-center justify-center gap-1">
-                                <span class="material-symbols-outlined text-[14px]">link</span><span data-i18n="cr.connectApi">Connect API</span>
-                            </button>
-                        </div>
-                    </div>
+                    <div id="source-cards"></div>
                 </div>
             </div>
 
@@ -2455,44 +2408,7 @@
 
     </main>
 
-    <!-- ═══════════ API CONNECT MODAL ═══════════ -->
-    <div id="api-connect-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeApiModal()">
-        <div class="glass-card rounded-xl p-6 w-[500px]">
-            <div class="flex justify-between items-center mb-5">
-                <h3 id="api-modal-title" data-noi18n class="font-headline-sm text-on-surface flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">api</span>Connect Integration
-                </h3>
-                <button onclick="closeApiModal()" class="text-outline hover:text-white">
-                    <span class="material-symbols-outlined">close</span>
-                </button>
-            </div>
-
-            <!-- Coming Soon banner -->
-            <div class="rounded-xl p-md mb-5 flex items-start gap-3" style="background:rgba(199,203,210,0.08);border:1px solid rgba(199,203,210,0.25)">
-                <span class="material-symbols-outlined text-[20px] flex-shrink-0" style="color:var(--gold)">construction</span>
-                <div>
-                    <p class="text-sm font-semibold" style="color:var(--gold)" data-i18n="api.coming">Coming in a future release</p>
-                    <p class="text-[12px] text-outline mt-1" data-i18n="api.comingDesc">This integration is under development. Register your interest below and we'll notify you when it's ready for your account.</p>
-                </div>
-            </div>
-
-            <div id="api-modal-body" class="space-y-md mb-5"></div>
-
-            <!-- Interest form -->
-            <div class="space-y-sm p-md rounded-xl bg-surface-container-low">
-                <p class="text-[11px] text-outline uppercase tracking-wider font-semibold" data-i18n="api.interest">Register Early Access Interest</p>
-                <div class="flex gap-2">
-                    <input id="api-interest-email" type="email" placeholder="your@email.com" data-i18n-ph="ph.yourEmail" class="form-input flex-1 text-sm" />
-                    <button onclick="submitApiInterest()" class="btn btn-primary text-sm px-md" data-i18n="api.notify">Notify Me</button>
-                </div>
-                <p id="api-interest-confirm" class="text-[11px] text-primary hidden" data-i18n="api.registered">✓ Registered! We'll reach out when this integration is live.</p>
-            </div>
-
-            <div class="mt-5 flex justify-end">
-                <button onclick="closeApiModal()" class="btn btn-outline" data-i18n="m.close">Close</button>
-            </div>
-        </div>
-    </div>
+    <dialog id="api-connect-modal" aria-labelledby="source-title"></dialog>
 
     <!-- ═══════════ ADD/EDIT MODAL ═══════════ -->
     <div id="modal" class="modal-overlay hidden" onclick="if(event.target===this)closeModal()">
@@ -3468,13 +3384,9 @@
             'cm.stCompleted': '✓ Completed', 'cm.stActive': '● Active',
             'cm.calNone': '<b>Self-calibrating predictions.</b> Record the actual sales on completed campaigns and future GMV forecasts auto-adjust to match your real results. No adjustment yet.',
             'cm.calSome': '<b>Predictions calibrated</b> from <b>{n}</b> completed campaign(s) — GMV forecasts adjusted <b>{dir}</b> (×{f}) to match your actual results.',
-            'cr.dataSources': 'Data Sources', 'cr.pulled': 'KOL data is pulled from all connected sources', 'cr.manual': 'Manual Import', 'cr.activeBadge': '● Active',
+            'cr.dataSources': 'Data Sources', 'cr.pulled': 'CSV · Excel · JSON · API', 'cr.manual': 'Manual Import', 'cr.activeBadge': '● Active',
             'cr.manualDesc': 'Add creators individually or import in bulk from CSV / Excel (FastMoss exports supported). Export your roster anytime.',
             'cr.add': 'Add', 'cr.import': 'Import CSV / Excel', 'cr.backfill': 'Backfill Prices', 'cr.tplXlsx': 'Excel Template', 'cr.export': 'Export', 'cr.reset': 'Reset',
-            'cr.marketplace': 'Creator Marketplace', 'cr.shopApi': 'Shop API', 'cr.anaPlatforms': 'Analytics Platforms', 'cr.comingSoon': 'Coming Soon', 'cr.connectApi': 'Connect API',
-            'cr.cmDesc': 'Sync KOL profiles, follower counts, engagement stats and audience demographics directly from the creator marketplace.',
-            'cr.shopDesc': 'Pull real GMV and commission data from your shop affiliate campaigns. Sync actual sales attribution automatically.',
-            'cr.anaDesc': 'Integrate with AsiaKOL, Cube Asia, Nox Influencer or similar SEA analytics platforms for enriched KOL profiles.',
             'cr.allCountries': 'All Countries', 'cr.allCats': 'All Categories', 'cr.allTiers': 'All Tiers',
             'cr.thName': 'Name', 'cr.thCountry': 'Country', 'cr.thCategory': 'Category', 'cr.thFollowers': 'Followers', 'cr.thEng': 'Engagement', 'cr.thCost': 'Cost', 'cr.thTier': 'Tier', 'cr.thEstGmv': 'Est. GMV', 'cr.thActions': 'Actions',
             'cr.prev': '← Prev', 'cr.next': 'Next →', 'cr.count': '{n} creators', 'cr.pageInfo': '{a}–{b} of {t}',
@@ -3482,11 +3394,6 @@
             'm.addTitle': 'Add New Creator', 'm.editTitle': 'Edit Creator', 'm.saveCreator': 'Save Creator', 'm.update': 'Update', 'm.cancel': 'Cancel', 'm.close': 'Close',
             'm.name': 'Creator Name *', 'm.url': 'Profile URL', 'm.country': 'Country *', 'm.category': 'Category *', 'm.followers': 'Followers *',
             'm.eng': 'Engagement Rate * (0~1)', 'm.cost': 'Cost (USD) *', 'm.fit': 'Fit Score (0~1)', 'm.views': 'Avg Views', 'm.likes': 'Avg Likes', 'm.gender': 'Female Ratio (0~1)', 'm.age': 'Age Group',
-            'api.title': 'Connect Integration', 'api.coming': 'Coming in a future release',
-            'api.t.tiktok_creator': 'Creator Marketplace API', 'api.t.tiktok_shop': 'Shop Partner API', 'api.t.third_party': 'Third-Party Analytics Platform',
-            'api.d.tiktok_creator': 'Connect your developer app credentials to automatically sync KOL profiles, follower counts, engagement rates, and audience demographics from the Creator Marketplace.',
-            'api.d.tiktok_shop': 'Sync real GMV and commission data from your shop affiliate campaigns to automatically validate optimizer predictions against actual sales.',
-            'api.d.third_party': 'Connect AsiaKOL, Cube Asia, Nox Influencer, or similar SEA-focused analytics platforms to enrich KOL profiles with cross-platform data.',
             'ba.open': 'How should I split this budget?', 'ba.openLong': 'Not sure how to spend it? Get a budget plan',
             'ba.title': 'Budget planner', 'ba.sub': '{b} for {cat}. Fees in your library may include estimates.',
             'ba.run': 'Run optimization', 'ba.note': 'A planning guide, not a booking list — Run Optimization picks the exact creators within this budget.',
@@ -3501,8 +3408,6 @@
             'cr.demoTip': 'Sample creator generated to fill a thin market×category slice — not a real account.',
             'cr.estTip': 'Estimated from follower tier — not a negotiated quote. Use Backfill Prices to replace with the real cost.',
             't.quota': 'Plan limit reached — upgrade to continue',
-            'api.comingDesc': "This integration is under development. Register your interest below and we'll notify you when it's ready for your account.",
-            'api.interest': 'Register Early Access Interest', 'api.notify': 'Notify Me', 'api.registered': "✓ Registered! We'll reach out when this integration is live.",
             'k.demo': 'Audience Demographics', 'k.genderRatio': 'Gender Ratio', 'k.female': 'Female', 'k.male': 'Male', 'k.ageGroup': 'Age Group',
             'k.computed': 'Computed Metrics', 'k.soloGmv': 'Solo Predicted GMV', 'k.rank': 'Cost-Effectiveness Rank', 'k.overlap': 'Audience Overlap Risk',
             'k.why': 'Why This Creator?', 'k.trends': 'Metric Trends', 'k.simulate': 'Simulate Update', 'k.simming': 'Simulating...', 'k.loading': 'Loading history...',
@@ -3572,13 +3477,9 @@
             'cm.stCompleted': '✓ 已完成', 'cm.stActive': '● 进行中',
             'cm.calNone': '<b>自校准预测。</b>在已完成的投放上录入实际销售额，未来的 GMV 预测会自动校准以贴合你的真实结果。当前尚无校准。',
             'cm.calSome': '<b>预测已校准</b>：基于 <b>{n}</b> 条已完成投放——GMV 预测调整了 <b>{dir}</b>（×{f}）以贴合你的实际结果。',
-            'cr.dataSources': '数据源', 'cr.pulled': 'KOL 数据来自所有已连接的数据源', 'cr.manual': '手动导入', 'cr.activeBadge': '● 已启用',
+            'cr.dataSources': '数据源', 'cr.pulled': 'CSV · Excel · JSON · API', 'cr.manual': '手动导入', 'cr.activeBadge': '● 已启用',
             'cr.manualDesc': '逐个添加达人，或从 CSV / Excel 批量导入（支持 FastMoss 导出格式）。可随时导出你的达人名单。',
             'cr.add': '添加', 'cr.import': '导入 CSV / Excel', 'cr.backfill': '回填报价', 'cr.tplXlsx': 'Excel 模板', 'cr.export': '导出', 'cr.reset': '重置',
-            'cr.marketplace': '达人广场', 'cr.shopApi': '店铺 API', 'cr.anaPlatforms': '分析平台', 'cr.comingSoon': '即将上线', 'cr.connectApi': '连接 API',
-            'cr.cmDesc': '直接从达人广场同步 KOL 档案、粉丝数、互动数据和受众画像。',
-            'cr.shopDesc': '从你的店铺联盟投放拉取真实 GMV 与佣金数据，自动同步实际销售归因。',
-            'cr.anaDesc': '对接 AsiaKOL、Cube Asia、Nox Influencer 等东南亚分析平台，丰富 KOL 档案。',
             'cr.allCountries': '全部国家', 'cr.allCats': '全部品类', 'cr.allTiers': '全部层级',
             'cr.thName': '名称', 'cr.thCountry': '国家', 'cr.thCategory': '品类', 'cr.thFollowers': '粉丝数', 'cr.thEng': '互动率', 'cr.thCost': '成本', 'cr.thTier': '层级', 'cr.thEstGmv': '预估 GMV', 'cr.thActions': '操作',
             'cr.prev': '← 上一页', 'cr.next': '下一页 →', 'cr.count': '共 {n} 位达人', 'cr.pageInfo': '第 {a}–{b} 条，共 {t} 条',
@@ -3586,11 +3487,6 @@
             'm.addTitle': '添加达人', 'm.editTitle': '编辑达人', 'm.saveCreator': '保存达人', 'm.update': '更新', 'm.cancel': '取消', 'm.close': '关闭',
             'm.name': '达人名称 *', 'm.url': '主页链接', 'm.country': '国家 *', 'm.category': '品类 *', 'm.followers': '粉丝数 *',
             'm.eng': '互动率 *（0~1）', 'm.cost': '成本（USD）*', 'm.fit': '契合度（0~1）', 'm.views': '平均播放量', 'm.likes': '平均点赞数', 'm.gender': '女性占比（0~1）', 'm.age': '年龄段',
-            'api.title': '连接集成', 'api.coming': '将于后续版本推出',
-            'api.t.tiktok_creator': '达人广场 API', 'api.t.tiktok_shop': '店铺合作伙伴 API', 'api.t.third_party': '第三方数据分析平台',
-            'api.d.tiktok_creator': '连接你的开发者应用凭证，自动从 Creator Marketplace 同步达人资料、粉丝量、互动率与受众画像。',
-            'api.d.tiktok_shop': '同步店铺联盟投放的真实 GMV 与佣金数据，自动用实际销售校验优化器的预测。',
-            'api.d.third_party': '连接 AsiaKOL、Cube Asia、Nox Influencer 等东南亚数据平台，为达人档案补充跨平台数据。',
             'ba.open': '预算怎么分配？', 'ba.openLong': '不知道预算怎么花？获取分配方案',
             'ba.title': '预算分配顾问', 'ba.sub': '{cat}预算 {b}，达人库中的费用可能包含估算值。',
             'ba.run': '运行优化', 'ba.note': '这是规划参考，不是最终名单——点「运行优化」会在该预算内选出具体达人。',
@@ -3605,8 +3501,6 @@
             'cr.demoTip': '为填充稀疏的市场×品类组合而生成的示例达人——非真实账号。',
             'cr.estTip': '按粉丝量级估算的报价——非实际谈判价格。可用「回填报价」替换为真实成本。',
             't.quota': '已达套餐额度上限——升级后可继续',
-            'api.comingDesc': '该集成正在开发中。在下方登记你的意向，上线后我们会第一时间通知你。',
-            'api.interest': '登记抢先体验意向', 'api.notify': '通知我', 'api.registered': '✓ 已登记！集成上线后我们会联系你。',
             'k.demo': '受众画像', 'k.genderRatio': '性别比例', 'k.female': '女', 'k.male': '男', 'k.ageGroup': '年龄段',
             'k.computed': '计算指标', 'k.soloGmv': '单人预测 GMV', 'k.rank': '性价比排名', 'k.overlap': '受众重叠风险',
             'k.why': '为什么选 TA？', 'k.trends': '指标趋势', 'k.simulate': '模拟更新', 'k.simming': '模拟中…', 'k.loading': '正在加载历史…',
@@ -3643,9 +3537,6 @@
             'wa.payment': 'Hi Lumio! About my payment {o} — account: {e}',
             'wa.forgot': 'Hi Lumio! I forgot my password. Account: {e}',
             't.simFail': 'Simulation failed — please try again.',
-            'api.f.appId': 'App ID', 'api.f.appIdPh': 'Your App ID', 'api.f.appSecret': 'App Secret', 'api.f.appSecretPh': 'Your App Secret',
-            'api.f.shopId': 'Shop ID', 'api.f.shopIdPh': 'Your Shop ID', 'api.f.token': 'Access Token', 'api.f.tokenPh': 'Partner Access Token',
-            'api.f.platform': 'Platform', 'api.f.platformPh': 'e.g. AsiaKOL, Cube Asia, Nox…', 'api.f.key': 'API Key', 'api.f.keyPh': 'Platform API Key',
             'lang.en': 'English', 'lang.ms': 'Bahasa Melayu', 'lang.id': 'Bahasa Indonesia', 'lang.th': 'Thai (ไทย)', 'lang.vi': 'Vietnamese (Tiếng Việt)', 'lang.fil': 'Filipino', 'lang.zh': 'Chinese',
             'act.d.creators': '{n} creators', 'act.d.gmv': 'actual GMV {g}', 'act.d.unassigned': 'unassigned',
             'feat.clips': '{n} AI video clips / month',
@@ -3694,9 +3585,6 @@
             'wa.payment': '你好 Lumio！关于我的付款订单 {o}，账号：{e}',
             'wa.forgot': '你好 Lumio！我忘记密码了。账号：{e}',
             't.simFail': '模拟失败，请重试。',
-            'api.f.appId': 'App ID', 'api.f.appIdPh': '你的 App ID', 'api.f.appSecret': 'App 密钥', 'api.f.appSecretPh': '你的 App 密钥',
-            'api.f.shopId': '店铺 ID', 'api.f.shopIdPh': '你的店铺 ID', 'api.f.token': '访问令牌', 'api.f.tokenPh': '合作伙伴访问令牌',
-            'api.f.platform': '平台', 'api.f.platformPh': '例如 AsiaKOL、Cube Asia、Nox…', 'api.f.key': 'API 密钥', 'api.f.keyPh': '平台 API 密钥',
             'lang.en': '英语', 'lang.ms': '马来语', 'lang.id': '印尼语', 'lang.th': '泰语', 'lang.vi': '越南语', 'lang.fil': '菲律宾语', 'lang.zh': '中文',
             'act.d.creators': '{n} 位达人', 'act.d.gmv': '实际 GMV {g}', 'act.d.unassigned': '未指派',
             'feat.clips': '每月 {n} 条 AI 视频',
@@ -3802,7 +3690,7 @@
                     const open = id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); };
                     if (open('kol-detail-overlay') && currentKolId != null) openKolDetail(currentKolId);
                     if (open('campaign-detail-modal') && currentCampaignId != null) openCampaignDetail(currentCampaignId);
-                    if (open('api-connect-modal') && currentApiType) openApiConnectModal(currentApiType);
+                    window.lumioSources?.render();
                 }
             } catch (e) { /* ignore */ }
         }
@@ -4636,7 +4524,7 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
             if (document.body.classList.contains('nav-open')) toggleNav(false);
             // Reset scroll position so top of each page is always visible
             document.querySelector('main').scrollTop = 0;
-            if (name === 'creators') loadTable();
+            if (name === 'creators') { loadTable(); window.lumioSources?.refresh(); }
             if (name === 'campaigns') loadCampaigns();
             if (name === 'billing') loadBilling(focusPlan);
             if (name === 'guide') loadGuide();
@@ -6515,61 +6403,6 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
             if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key === '\\' && window.innerWidth > 900) { e.preventDefault(); toggleNavCollapse(); }
         });
 
-        // ══════════ API CONNECT MODAL ══════════
-        // Titles/descriptions come from the I18N dict at open time (api.t.* / api.d.*).
-        const API_MODAL_INFO = {
-            tiktok_creator: {
-                icon: 'movie',
-                fields: [
-                    { label: 'api.f.appId', placeholder: 'api.f.appIdPh' },
-                    { label: 'api.f.appSecret', placeholder: 'api.f.appSecretPh', type: 'password' }
-                ]
-            },
-            tiktok_shop: {
-                icon: 'storefront',
-                fields: [
-                    { label: 'api.f.shopId', placeholder: 'api.f.shopIdPh' },
-                    { label: 'api.f.token', placeholder: 'api.f.tokenPh', type: 'password' }
-                ]
-            },
-            third_party: {
-                icon: 'bar_chart_4_bars',
-                fields: [
-                    { label: 'api.f.platform', placeholder: 'api.f.platformPh' },
-                    { label: 'api.f.key', placeholder: 'api.f.keyPh', type: 'password' }
-                ]
-            }
-        };
-        let currentApiType = null;
-        function openApiConnectModal(type) {
-            currentApiType = type;
-            var info = API_MODAL_INFO[type] || {};
-            document.getElementById('api-modal-title').innerHTML =
-                '<span class="material-symbols-outlined text-primary">' + (info.icon || 'api') + '</span> ' + (API_MODAL_INFO[type] ? T('api.t.' + type) : T('api.title'));
-            var body = document.getElementById('api-modal-body');
-            body.innerHTML = '<p class="text-sm text-on-surface-variant leading-relaxed mb-3">' + (API_MODAL_INFO[type] ? T('api.d.' + type) : '') + '</p>' +
-                (info.fields || []).map(function(f) {
-                    return '<div class="space-y-xs"><label class="text-[12px] text-outline uppercase tracking-wider">' + T(f.label) +
-                        '</label><input type="' + (f.type || 'text') + '" placeholder="' + T(f.placeholder) +
-                        '" class="form-input w-full opacity-50 cursor-not-allowed" disabled /></div>';
-                }).join('');
-            document.getElementById('api-interest-email').value = '';
-            document.getElementById('api-interest-confirm').classList.add('hidden');
-            document.getElementById('api-connect-modal').classList.remove('hidden');
-        }
-        function closeApiModal() { document.getElementById('api-connect-modal').classList.add('hidden'); }
-        async function submitApiInterest() {
-            var email = document.getElementById('api-interest-email').value.trim();
-            if (!email || !email.includes('@')) { toast(T('t.validEmail'), 'err'); return; }
-            try {
-                await fetch(`${API}/api/connections/interest`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: email, integration_type: currentApiType || 'tiktok_creator' })
-                });
-            } catch (_) { /* registration is best-effort */ }
-            document.getElementById('api-interest-confirm').classList.remove('hidden');
-            document.getElementById('api-interest-email').value = '';
-        }
         function clearForm() { ['f-name', 'f-url', 'f-followers', 'f-eng', 'f-cost', 'f-fit', 'f-views', 'f-likes', 'f-gender'].forEach(id => { document.getElementById(id).value = ''; }); document.getElementById('f-m-country').value = 'MY'; document.getElementById('f-m-cat').value = 'beauty'; document.getElementById('f-age').value = '18-24'; document.getElementById('f-ctype-modal').value = 'both'; }
         function getFormData() { const d = { name: document.getElementById('f-name').value.trim(), country: document.getElementById('f-m-country').value, category: document.getElementById('f-m-cat').value, followers: parseInt(document.getElementById('f-followers').value), engagement_rate: parseFloat(document.getElementById('f-eng').value), cost: parseFloat(document.getElementById('f-cost').value) }; const fit = document.getElementById('f-fit').value; if (fit) d.fit_score = parseFloat(fit); const url = document.getElementById('f-url').value.trim(); if (url) d.tiktok_url = url; const views = document.getElementById('f-views').value; if (views) d.avg_views = parseInt(views); const likes = document.getElementById('f-likes').value; if (likes) d.avg_likes = parseInt(likes); const gender = document.getElementById('f-gender').value; if (gender) d.gender_ratio = parseFloat(gender); d.age_group = document.getElementById('f-age').value; d.content_type = document.getElementById('f-ctype-modal').value; if (!d.name || isNaN(d.followers) || isNaN(d.engagement_rate) || isNaN(d.cost)) { toast(T('t.reqFields'), 'err'); return null; } return d; }
         async function submitAdd() { const d = getFormData(); if (!d) return; try { const r = await fetch(`${API}/kols/add`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }); if (!r.ok) { const e = await r.json(); toast(e.detail || T('t.failed'), 'err'); return; } const res = await r.json(); toast(T('t.added', { n: d.name, i: res.id })); closeModal(); loadTable(); } catch (e) { toast(T('t.failed'), 'err'); } }
@@ -6752,6 +6585,14 @@ ${cfg && cfg.payee ? line(T('rc.payee'), esc(cfg.payee)) : ''}
             document.getElementById('cd-meta').textContent = `${formatCampaignCountries(c)} · ${catName(c.category)} · ${algoName(c.best_algorithm)} · ${new Date(c.created_at).toLocaleDateString(LANG === 'zh' ? 'zh-CN' : 'en-US',{month:'short',day:'numeric',year:'numeric'})}`;
             document.getElementById('cd-pred').textContent = fmt(c.predicted_gmv);
             document.getElementById('cd-actual').textContent = c.actual_total_gmv != null ? fmt(c.actual_total_gmv) : '—';
+            if (c.shop_results) {
+                const {commission, orders} = c.shop_results;
+                const actual = document.getElementById('cd-actual');
+                actual.textContent = '$' + Number(c.actual_total_gmv).toFixed(2);
+                const meta = document.getElementById('cd-meta');
+                if (commission != null) meta.textContent += (LANG === 'zh' ? ' · 佣金 $' : ' · Commission $') + commission.toFixed(2);
+                if (orders != null) meta.textContent += (LANG === 'zh' ? ' · 订单 ' : ' · Orders ') + orders;
+            }
             const accEl = document.getElementById('cd-accuracy');
             accEl.textContent = c.accuracy_pct != null ? c.accuracy_pct + '%' : '—';
             accEl.style.color = c.accuracy_pct != null ? (c.accuracy_pct>=90?'#EDEEF0':c.accuracy_pct>=70?'#80858E':'#FF0050') : '';

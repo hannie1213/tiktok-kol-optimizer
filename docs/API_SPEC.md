@@ -657,66 +657,60 @@ Factors are EWMA-smoothed and shrunk toward the coarser level (creator → segme
 
 ## 12. API Integrations
 
-Stub endpoints for future third-party data source connections. All connections currently return `coming_soon`.
+In **Creator library → Import or connect**, import a provider export or send normalized
+rows from your own integration. These endpoints do not sign in to external
+accounts or retrieve platform data. Never submit a platform access token.
 
-### GET /api/connections
+Use a workspace Bearer token for list, template, import and key management.
+Replace `{source}` with a source ID from this table.
 
-Lists all available integrations and their current status.
+| Source ID | Matching and required data |
+|---|---|
+| `tiktok_creator` | Use a TikTok handle or profile URL. New profiles also require `country`, `category`, `followers`, `engagement_rate`. Existing profiles may instead use the workspace `kol_id`. |
+| `third_party` | Update an existing creator by handle, TikTok profile URL or workspace `kol_id`. Provide at least one metric. |
+| `tiktok_shop` | One final campaign in USD. Provide `campaign_id` and `actual_gmv`. Submit one total without `kol_id`, or one record per selected `kol_id`, including zero sales. Optional `commission` and `orders` must each be filled for all rows or omitted for all. |
 
-**Response `200 OK`:**
+Creator metrics include followers, engagement rate, average views, average likes,
+female audience ratio and age group. Use fractions or percentages (0.035 or
+3.5%). Updating metrics preserves negotiated fees and records the old metrics.
+Shop imports finalize a campaign and update its forecast calibration. Identical
+replays are ignored. Different results for a completed campaign return 409.
+
+### File import
+
+- **GET /api/connections** lists source IDs, status (`available` or `connected` for push keys), last sync time and key management permission.
+- **GET /api/connections/{source}/template** downloads CSV. For shop results, append `?campaign_id=42` to prefill the selected creator IDs and names. The name column is for reference only.
+- **POST /api/connections/{source}/import** accepts multipart `file`, `preview` (defaults to true) and optional shop `campaign_id`. Inspect the counts, sample and any shop totals first. Resubmit the same file with `preview=false` to commit. Validation runs again on submission.
+
+Files may be CSV (UTF-8 or GB18030), XLSX (first sheet) or JSON (array or
+object with a `rows` array). Supply 1–500 rows with up to 64 columns. A row
+error rejects the batch. Workspace library limits still apply.
+
+### Push API
+
+1. A registered owner calls **POST /api/connections/connect** with just
+   `{"integration_type":"tiktok_creator"}`. The response includes a one-time
+   `token`. Store it securely on the sender's server. Rotation replaces the old token.
+2. Send **POST /api/connections/{source}/push** over HTTPS with
+   `X-Lumio-Key` set to that token and `Content-Type: application/json`.
+   Pushes commit immediately and return counts for `created`, `updated`, `unchanged`.
+   The key cannot list or export records.
+3. **DELETE /api/connections/{source}** revokes that source's key.
+   Changing the owner's password also invalidates previously issued keys.
+
+Example creator payload
+
 ```json
-{
-  "connections": [
-    { "id": "manual",         "name": "Manual Import",                   "status": "active" },
-    { "id": "tiktok_creator", "name": "TikTok Creator Marketplace API",  "status": "coming_soon" },
-    { "id": "tiktok_shop",    "name": "TikTok Shop Partner API",         "status": "coming_soon" },
-    { "id": "third_party",    "name": "Third-Party Analytics Platforms", "status": "coming_soon" }
-  ]
-}
+{"rows":[{"handle":"example_my","country":"MY","category":"beauty","followers":50000,"engagement_rate":"3.5%"}]}
 ```
 
----
+Example campaign total
 
-### POST /api/connections/interest
-
-Register an email address for early access to a Coming Soon integration.
-
-**Request Body:**
 ```json
-{
-  "email": "merchant@example.com",
-  "integration_type": "tiktok_creator"
-}
+{"rows":[{"campaign_id":42,"actual_gmv":523.8,"commission":35,"orders":7,"currency":"USD"}]}
 ```
 
-| Field | Type | Required | Values |
-|-------|------|----------|--------|
-| `email` | `str` | Yes | Valid email address |
-| `integration_type` | `str` | Yes | `tiktok_creator`, `tiktok_shop`, `third_party` |
-
-**Response `200 OK`:**
-```json
-{ "status": "registered", "message": "We'll notify you when TikTok Creator Marketplace API becomes available." }
-```
-
----
-
-### POST /api/connections/connect
-
-Attempt to connect an integration with credentials. Returns `coming_soon` until the integration is live.
-
-**Request Body:**
-```json
-{
-  "integration_type": "tiktok_creator",
-  "credentials": { "api_key": "...", "api_secret": "..." }
-}
-```
-
-**Response `200 OK`:**
-```json
-{ "status": "coming_soon", "message": "TikTok Creator Marketplace API integration is not yet available." }
-```
+**POST /api/connections/interest** accepts `email` and `integration_type` for a native integration request. This registers interest only.
 
 ---
 

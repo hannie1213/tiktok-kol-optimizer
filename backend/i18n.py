@@ -158,6 +158,18 @@ _RULES = [
     (r"No screenshot for this order", "这个订单没有付款截图。"),
     (r"Order is (\w+), not awaiting confirmation\.", "订单当前是「{status1}」状态，不在待确认中。"),
     (r"The account for this order no longer exists", "这个订单对应的账号已不存在。"),
+    # ── Data imports ──
+    (r"Row (\d+): missing (\w+) for a new creator", "第 {1} 行新增达人需要填写 {2}。"),
+    (r"Row (\d+): invalid or conflicting TikTok profile URL", "第 {1} 行的 TikTok 主页链接无效或与账号不符。"),
+    (r"Row (\d+): invalid (\w+).*", "请检查第 {1} 行的 {2} 格式。"),
+    (r"Row (\d+): duplicate creator in batch", "第 {1} 行达人重复，每位达人只保留一行。"),
+    (r"Row (\d+): duplicate column (\w+)", "第 {1} 行重复填写了 {2}。"),
+    (r"Row (\d+): supply a handle, profile_url or kol_id", "第 {1} 行请填写达人账号、主页链接或 kol_id。"),
+    (r"Row (\d+): multiple creators use this handle, specify kol_id", "第 {1} 行账号匹配到多位达人，请填写 kol_id。"),
+    (r"Row (\d+): kol_id and profile do not match", "第 {1} 行的达人编号和账号不匹配。"),
+    (r"Row (\d+): (?:creator not found, add to the library first|kol_id was not found in this workspace)", "第 {1} 行未匹配到达人，请核对编号或先在达人广场导入。"),
+    (r"Row (\d+): provide creator metrics to update", "第 {1} 行请至少填写一项指标，例如粉丝数或互动率。"),
+    (r"File too large|Workbook too large", "文件过大，请拆分后导入。"),
     # ── operator console ──
     (r"Admin key required", "需要管理员密钥。"),
     (r"Too many failed admin-key attempts — try again later\.", "管理员密钥错误次数过多，请稍后再试。"),

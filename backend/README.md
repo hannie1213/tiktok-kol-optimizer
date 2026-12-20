@@ -81,7 +81,14 @@ pytest tests/ -v
 |--------|------|---------|
 | `GET` | `/api/connections` | List integrations and statuses |
 | `POST` | `/api/connections/interest` | Register early-access email |
-| `POST` | `/api/connections/connect` | Connect integration (returns `coming_soon`) |
+| `GET` | `/api/connections/{source}/template` | Download CSV template |
+| `POST` | `/api/connections/{source}/import` | Preview or commit a report |
+| `POST` | `/api/connections/connect` | Issue or rotate a workspace owner's source key |
+| `DELETE` | `/api/connections/{source}` | Revoke the source key |
+| `POST` | `/api/connections/{source}/push` | Send rows with X-Lumio-Key |
+| `GET` | `/admin/services` | Operator settings and status without secrets |
+| `PUT / DELETE` | `/admin/services/{name}` | Save or clear encrypted settings |
+| `POST` | `/admin/services/{name}/test` | Test a saved service connection |
 
 ---
 

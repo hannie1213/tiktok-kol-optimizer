@@ -74,7 +74,7 @@ from backend.pool import router as pool_router
 from backend.studio import router as studio_router
 from backend.news import router as news_router, admin_router as news_admin_router
 from backend.aivideo import router as aivideo_router
-from backend import jobs
+from backend import jobs, service_config, connections
 
 @contextlib.asynccontextmanager
 async def _lifespan(_app):
@@ -126,6 +126,8 @@ app.include_router(billing_router)
 app.include_router(crud_router)
 app.include_router(campaigns_router)
 app.include_router(admin_router)
+app.include_router(service_config.router)
+app.include_router(connections.router)
 app.include_router(agent_router)
 app.include_router(guide_router)
 app.include_router(payments_router)
@@ -153,6 +155,8 @@ async def _localised_validation_error(request: Request, exc: RequestValidationEr
     """Malformed input gets one readable sentence (in the console's language)
     instead of pydantic's English error list, which the UI would otherwise show
     verbatim — or as "[object Object]"."""
+    if request.url.path.startswith(('/admin/services', '/api/connections')):
+        return JSONResponse(status_code=422, content={'detail': 'Invalid configuration or import format'})
     errs = exc.errors()
     first = errs[0] if errs else {}
     field = next((str(p) for p in reversed(first.get("loc") or []) if isinstance(p, str) and p != "body"), "")
@@ -215,6 +219,8 @@ async def _harden(request: Request, call_next):
                     request.url.path, response.status_code, ms)
 
     h = response.headers
+    if request.url.path.startswith(('/admin/', '/api/connections')):
+        h["Cache-Control"] = "no-store"
     h["X-Request-ID"] = rid
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "DENY")
@@ -828,7 +834,7 @@ def app_config():
         log.exception("Could not build the landing page preview")
         preview = []
     return {"email_enabled": mailer.enabled(),
-            "ai_enabled": bool(agent._API_KEY),
+            "ai_enabled": agent.enabled(),
             "video_enabled": aivideo.enabled(),
             "billing_self_serve": settings.BILLING_SELF_SERVE,
             "qr_enabled": payments.enabled(),
@@ -854,42 +860,15 @@ def get_calibration(_t: str = Depends(require_tenant)):
 
 
 
-# ── API Connections (commercial expansion stubs) ──────────────────
-# Phase 1 (current): manual import only
-# Phase 2 (planned): creator marketplace, shop partner API
-# Phase 3 (planned): Third-party analytics (AsiaKOL, Cube Asia, Nox)
-
-class ApiConnectionRequest(BaseModel):
-    integration_type: str = Field(..., max_length=64)
-    # Accepted for forward compatibility but never read, logged or stored
-    # while the integrations are not live.
-    credentials: Dict[str, str] = {}
-
 class ApiInterestRequest(BaseModel):
     email: str = Field(..., max_length=254)
     integration_type: str = Field(..., max_length=64)
 
 _INTEREST_EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+$")
 
-@app.get("/api/connections")
-def list_connections():
-    """Return status of all available data source integrations."""
-    return {
-        "connections": [
-            {"id": "manual", "name": "Manual Import", "status": "active",
-             "description": "CSV upload and manual KOL entry"},
-            {"id": "tiktok_creator", "name": "Creator Marketplace API", "status": "coming_soon",
-             "description": "Auto-sync KOL profiles and audience demographics"},
-            {"id": "tiktok_shop", "name": "Shop Partner API", "status": "coming_soon",
-             "description": "Real GMV and commission data from affiliate campaigns"},
-            {"id": "third_party", "name": "Third-Party Analytics Platforms", "status": "coming_soon",
-             "description": "AsiaKOL, Cube Asia, Nox Influencer and similar"},
-        ]
-    }
-
 @app.post("/api/connections/interest")
 def register_interest(req: ApiInterestRequest, request: Request):
-    """Register merchant interest in a coming-soon integration."""
+    """Register merchant interest in a native provider integration."""
     ratelimit.enforce("interest", ratelimit.client_ip(request), limit=10, window=3600)
     if not _INTEREST_EMAIL_RE.match(req.email.strip()):
         raise HTTPException(status_code=422, detail="Invalid email address")
@@ -899,14 +878,6 @@ def register_interest(req: ApiInterestRequest, request: Request):
     email = req.email.strip().lower()
     record_interest(email, req.integration_type)   # persist for the operator console
     return {"status": "registered", "email": email, "integration_type": req.integration_type}
-
-@app.post("/api/connections/connect")
-def connect_integration(req: ApiConnectionRequest):
-    """Stub — integrations not yet live."""
-    return {
-        "status": "coming_soon",
-        "message": f"Integration '{req.integration_type}' is not yet available."
-    }
 
 # Cap how many candidates the metaheuristics actually search over. A large
 # connected creator library can hold hundreds of creators in a single

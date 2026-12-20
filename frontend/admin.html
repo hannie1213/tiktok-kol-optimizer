@@ -64,7 +64,7 @@
                 <a href="#overview"><i class="material-symbols-outlined" aria-hidden="true">category</i>运营概览</a>
                 <a href="#users"><i class="material-symbols-outlined" aria-hidden="true">group</i>用户管理</a>
                 <a href="#orders"><i class="material-symbols-outlined" aria-hidden="true">payments</i>付款订单 <span id="pending-badge" hidden></span></a>
-                <a href="#interests"><i class="material-symbols-outlined" aria-hidden="true">extension</i>API 意向登记</a>
+                <a href="#interests"><i class="material-symbols-outlined" aria-hidden="true">extension</i>原生直连意向</a>
                 <h2>内容运营</h2>
                 <a href="#pool"><i class="material-symbols-outlined" aria-hidden="true">travel_explore</i>共享达人池</a>
                 <a href="#news"><i class="material-symbols-outlined" aria-hidden="true">newspaper</i>行业资讯</a>
@@ -220,13 +220,22 @@
                     <img id="qr-preview" alt="收款码预览" style="display:none">
                     <div>
                         <h2>收款码 <span id="qr-state" class="chip mute">读取中…</span></h2>
-                        <p class="note">上传 DuitNow 或 TNG 收款码，仅向已登录的商家展示。支持 2 MB 以内的 PNG、JPG 或 WebP 图片。</p>
+                        <p class="note">上传 DuitNow 或 TNG 收款码，支持 2 MB 以内的 PNG、JPG 或 WebP。商家扫码付款后，请在「付款订单」核对到账记录。</p>
+                        <div id="payee-info" class="note"></div>
+                        <div id="payee-control" data-service="payment"></div>
                     </div>
                     <input id="qr-file" type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="uploadQr(this)">
-                    <button class="btn primary" onclick="document.getElementById('qr-file').click()"><i class="material-symbols-outlined" aria-hidden="true">upload_file</i>上传 / 更换</button>
+                    <button class="btn primary" id="qr-upload" onclick="document.getElementById('qr-file').click()"><i class="material-symbols-outlined" aria-hidden="true">upload_file</i>上传 / 更换</button>
                     <button class="btn danger" id="qr-del" style="display:none" onclick="deleteQr()">删除</button>
                 </div>
                 <div class="blockers" id="blockers" style="display:none"></div>
+                <div class="section-head">
+                    <h2>外部服务</h2>
+                    <span class="note">后台保存的配置优先于环境变量</span>
+                </div>
+                <p id="service-note" class="note" role="status">正在读取服务配置…</p>
+                <div id="service-grid"></div>
+                <h2>运行环境与安全</h2>
                 <div id="status-grid"><div class="note">加载中…</div></div>
             </section>
 
@@ -312,7 +321,7 @@
 
             <section id="interests" hidden>
                 <div class="card table-wrap">
-                    <table aria-label="API 意向登记">
+                    <table aria-label="原生直连意向">
                         <thead><tr><th>邮箱</th><th>意向集成</th><th>登记时间</th></tr></thead>
                         <tbody id="interests-body"><tr><td colspan="3" class="empty">加载中…</td></tr></tbody>
                     </table>
@@ -322,6 +331,25 @@
     </div>
 
     <dialog id="drawer" aria-label="工作区详情"></dialog>
+    <dialog id="service-dialog" class="card" aria-labelledby="service-title">
+        <form id="service-form" method="dialog" autocomplete="off">
+            <header class="panel-head">
+                <h2 id="service-title"></h2>
+                <button type="button" class="btn icon" data-cancel-service aria-label="关闭配置"><i class="material-symbols-outlined" aria-hidden="true">close</i></button>
+            </header>
+            <div class="service-body">
+                <p id="service-steps" class="note"></p>
+                <div id="service-fields"></div>
+                <p id="service-tip" class="note"></p>
+                <p id="service-error" class="err" role="alert"></p>
+            </div>
+            <footer>
+                <button id="service-remove" class="btn danger" type="button" hidden>移除配置</button>
+                <button class="btn" type="button" data-cancel-service>取消</button>
+                <button id="service-save" class="btn primary" type="submit">保存配置</button>
+            </footer>
+        </form>
+    </dialog>
     <div id="toast" role="status"></div>
 
     <script>
@@ -388,6 +416,7 @@
             }
             setMenu(false);
             closeWs();
+            byId('service-dialog').close();
             byId('page-title').textContent = current.dataset.title;
             if (KEY) byId('page-title').focus({preventScroll: true});
             window.scrollTo(0, 0);
@@ -456,6 +485,8 @@
             sessionStorage.removeItem('lumio_admin_key'); KEY = '';
             document.getElementById('app').style.display = 'none';
             closeWs();
+            servicePanel.reset();
+            byId('qr-preview').removeAttribute('src');
             setMenu(false);
             byId('gate').style.display = '';
             byId('key-input').focus();
@@ -533,7 +564,8 @@
         setInterval(() => {
             const el = document.activeElement;
             const busy = el && ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)
-                || document.querySelector('#users:not([hidden]) .manage-row:not([hidden])') || byId('btn-refresh').disabled;
+                || document.querySelector('#users:not([hidden]) .manage-row:not([hidden])') || byId('btn-refresh').disabled
+                || byId('service-dialog').open || servicePanel.busy;
             if (KEY && !document.hidden && !busy && document.getElementById('app').style.display !== 'none') loadAll(true);
         }, 60000);
 
@@ -756,6 +788,7 @@
                 const img = document.getElementById('qr-preview'), st = document.getElementById('qr-state');
                 img.style.display = d.uploaded ? '' : 'none';
                 if (d.uploaded) img.src = d.data_url;
+                else img.removeAttribute('src');
                 st.className = 'chip ' + (d.uploaded ? 'ok' : 'warn');
                 st.textContent = d.uploaded ? '已上传 · ' + fmtDate(d.updated_at) : '未上传（扫码收款关闭）';
                 document.getElementById('qr-del').style.display = d.uploaded ? '' : 'none';
@@ -764,12 +797,16 @@
         async function uploadQr(input) {
             const f = input.files && input.files[0]; input.value = '';
             if (!f) return;
+            if (f.size > 2 * 1024 * 1024) return toast('收款码图片不能超过 2 MB', 'err');
+            if (!confirm('确认已核对收款码的收款人和账户？上传后，所有已登录商家都会使用这张收款码付款。')) return;
             const fd = new FormData(); fd.append('file', f);
+            byId('qr-upload').disabled = byId('qr-del').disabled = true;
             try {
                 const r = await fetch(API + '/admin/pay-qr', { method: 'POST', headers: { 'X-Admin-Key': KEY, 'X-Lang': 'zh' }, body: fd });
                 if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || ('请求失败（' + r.status + '）')); }
-                toast('收款码已更新'); loadQr(); loadAll(true);
+                toast('收款码已更新'); await loadQr(); loadAll(true);
             } catch (e) { toast('上传失败：' + e.message, 'err'); }
+            finally { byId('qr-upload').disabled = byId('qr-del').disabled = false; }
         }
         async function deleteQr() {
             if (!confirm('删除收款码？删除后商家无法扫码付款，升级按钮会改为 WhatsApp / 微信联系。')) return;
@@ -862,24 +899,12 @@
         function renderStatus(st) {
             const chip = (ok, yes, no) => `<span class="chip ${ok ? 'ok' : 'warn'}">${ok ? yes : no}</span>`;
             const prices = Object.entries(st.payments.prices || {}).map(([p, v]) => `${PLAN_NAMES[p] || p} ${st.payments.currency} ${Number(v).toFixed(2)}/月`).join(' · ');
+            const payee = st.payments.payee ? '收款人 ' + st.payments.payee : '未设置收款人名称';
+            byId('payee-info').textContent = [payee, prices].filter(Boolean).join(' · ');
+            servicePanel.load(st);
             const items = [
                 ['运行环境', `<span class="chip ${st.production ? 'ok' : 'mute'}">${st.production ? '生产模式' : '开发模式'}</span>`,
                     `数据库：${esc(st.database)}${st.database === 'sqlite' ? '（仅适合单机试用）' : ''}`],
-                ['扫码收款', chip(st.payments.enabled, '已开启', '未开启'),
-                    st.payments.enabled
-                        ? `收款人 ${esc(st.payments.payee || '未设置 PAY_PAYEE_NAME')}<br>${esc(prices)}`
-                        : '请在本页顶部上传收款码'],
-                ['邮件', chip(st.email.enabled, '已开启', '未配置'),
-                    st.email.enabled
-                        ? `发件人 ${esc(st.email.from || '')}<br>付款通知邮箱：${st.email.operator_email_set ? '已设置' : '未设置 OPERATOR_EMAIL'}`
-                        : '未配置 SMTP：无邮箱验证、无自助找回密码、无付款通知'],
-                ['AI 助手', chip(st.copilot.enabled, '已开启', '未配置'),
-                    st.copilot.enabled ? `模型 ${esc(st.copilot.model)}` : '未设置 DEEPSEEK_API_KEY'],
-                ['AI 视频', chip(st.ai_video && st.ai_video.enabled, '已开启', '未配置'),
-                    !(st.ai_video && st.ai_video.enabled) ? '未设置 REPLICATE_API_TOKEN'
-                        : `模型 ${esc(st.ai_video.model || '')}<br>` + (st.ai_video.storage ? '成片存放在对象存储（R2）' : '未设置 S3_*：成片存在服务器磁盘，重新部署后会丢失')],
-                ['Telegram 提醒', chip(st.telegram && st.telegram.enabled, '已开启', '未配置'),
-                    st.telegram && st.telegram.enabled ? '商家点“我已付款”时立即推送到 Telegram' : '未设置 TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID'],
                 ['安全', chip(st.rate_limiting && !st.billing_self_serve, '正常', '需检查'),
                     `限流：${st.rate_limiting ? '开' : '关'} · 付费套餐自助开通：${st.billing_self_serve ? '开（仅限演示！）' : '关'}`],
                 ['定时任务', chip(st.jobs && st.jobs.running && !st.jobs.last_error, '运行中', st.jobs && st.jobs.running ? '有错误' : '未运行'),
@@ -902,6 +927,7 @@
 
         // ── Audit trail ──
         const AUDIT_LABELS = {
+            'service.save': '更新服务配置', 'service.remove': '移除服务配置', 'service.test': '测试通过', 'service.test_failed': '测试失败',
             'jobs.run': '手动运行定时任务', 'user.suspend': '停用账号', 'user.unsuspend': '恢复账号',
             'announcement.set': '发布公告', 'announcement.clear': '撤下公告', 'pool.delete': '删除达人池记录', 'pay.qr_upload': '上传收款码', 'pay.qr_delete': '删除收款码', 'pool.public': '公开达人池记录', 'pool.hidden': '隐藏达人池记录', 'pool.pending': '达人池记录改回待核实',
             'plan.set': '设置套餐', 'plan.grant': '接口开通套餐', 'order.confirm': '确认到账', 'order.reject': '驳回付款',
@@ -1152,7 +1178,7 @@
 
         function renderInterests(list) {
             const tbody = document.getElementById('interests-body');
-            if (!list || !list.length) { tbody.innerHTML = '<tr><td colspan="3" class="empty">暂无登记 —— 用户在「即将上线」集成里留下邮箱后会出现在这里</td></tr>'; return; }
+            if (!list || !list.length) { tbody.innerHTML = '<tr><td colspan="3" class="empty">暂无原生直连意向登记。商家在「达人库」中提交的直连需求会显示在这里。</td></tr>'; return; }
             tbody.innerHTML = list.map(i => `<tr>
                 <td class="email">${esc(i.email)}</td>
                 <td data-label="意向集成">${INTEGRATIONS[i.integration_type] || esc(i.integration_type)}</td>
@@ -1211,6 +1237,9 @@
             } catch (e) { toast('清理失败：' + e.message, 'err'); }
         }
 
+    </script>
+    <script src="/admin-services.js"></script>
+    <script>
         // Auto-login if a key is already stored for this browser session.
         if (KEY) { document.getElementById('key-input').value = KEY; login(); }
     </script>
