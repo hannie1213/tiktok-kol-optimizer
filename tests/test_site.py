@@ -60,7 +60,7 @@ def _off_brand(hexcode: str) -> bool:
 
 def test_no_green_or_warm_brand_colours():
     files = ["frontend/index.html", "frontend/admin.html", "frontend/legal.html",
-             "frontend/404.html", "frontend/src/input.css", "frontend/landing.css",
+             "frontend/404.html", "frontend/admin.css", "frontend/src/input.css", "frontend/landing.css",
              "frontend/auth.css", "frontend/console.css"]
     bad = []
     for f in files:
@@ -87,6 +87,8 @@ def test_public_site_is_self_contained():
         response = client.get("/" + asset)
         assert response.status_code == 200 and response.content
 
+    assert '/admin.css' in client.get('/admin.html').text
+    assert '#sidebar' in client.get('/admin.css').text
     css = client.get("/fonts/fonts.css").text
     for filename in re.findall(r"url\('\./([^']+)'\)", css):
         assert client.get("/fonts/" + filename).content.startswith(b"wOF2")
