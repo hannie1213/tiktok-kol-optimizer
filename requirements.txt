@@ -29,3 +29,7 @@ matplotlib==3.11.0
 # ── Testing ───────────────────────────────────────────────────────
 pytest==9.1.1
 pytest-cov==7.1.0
+
+# Protected operator configuration and XML uploads
+cryptography==51.0.1
+defusedxml==0.7.1

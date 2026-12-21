@@ -37,6 +37,8 @@ services:
       REPLICATE_API_TOKEN: ${REPLICATE_API_TOKEN:-}
       VIDEO_MODEL: ${VIDEO_MODEL:-bytedance/seedance-1-lite}
       VIDEO_RESOLUTION: ${VIDEO_RESOLUTION:-720p}
+      VIDEO_MONTHLY_BUDGET_USD: ${VIDEO_MONTHLY_BUDGET_USD:-20}
+      VIDEO_COST_PER_5S_USD: ${VIDEO_COST_PER_5S_USD:-0.25}
       AGENT_BASE_URL: ${AGENT_BASE_URL:-https://api.deepseek.com}
       AGENT_MODEL: ${AGENT_MODEL:-deepseek-chat}
       SMTP_HOST: ${SMTP_HOST:-}

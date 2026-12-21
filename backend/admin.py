@@ -323,7 +323,8 @@ def workspace(email: str):
         },
         "pipeline": stages,
         "onboarding": collab.onboarding(tid),
-        "orders": [{k: o[k] for k in ("order_no", "plan", "months", "amount", "currency", "status",
+        "orders": [{k: o[k] for k in ("order_no", "plan", "months", "amount", "currency", "payment_method", "status",
+                                      "fx", "video_points",
                                       "reference", "created_at", "decided_at")}
                    for o in repo.orders_for_tenant(tid, limit=10)],
         # Who did what kind of thing, and when; never names of creators,
@@ -461,9 +462,10 @@ def audit(limit: int = 100):
 def status():
     """What is switched on, and what still blocks a public launch. Shows
     whether each secret is SET, never its value."""
-    from backend import aivideo, jobs, notify, objstore, payments    # deferred: payments imports this module
+    from backend import aivideo, jobs, notify, objstore, payments, video_credits, video_pricing
     from backend.db import engine
-    copilot_key = bool(os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("AGENT_API_KEY"))
+    from backend import agent
+    copilot_key = agent.enabled()
     return {
         "app_env": settings.APP_ENV,
         "production": settings.IS_PRODUCTION,
@@ -472,13 +474,13 @@ def status():
         "database": engine.url.get_backend_name(),
         "email": {
             "enabled": mailer.enabled(),
-            "from": mailer.SMTP_FROM or None,
-            "base_url": mailer.APP_BASE_URL or None,
-            "operator_email_set": bool(settings.OPERATOR_EMAIL),
+            "from": mailer.resend_config().get("from_email", mailer.SMTP_FROM) or None,
+            "base_url": mailer.base_url() or None,
+            "operator_email_set": bool(mailer.operator_email()),
         },
         "payments": {
             "enabled": payments.enabled(),
-            "payee": settings.PAY_PAYEE_NAME or None,
+            "payee": payments.payee() or None,
             "currency": settings.PAY_CURRENCY,
             "prices": {pid: payments.list_price(pid, 1)
                        for pid, p in PLANS.items() if p["price_myr"] > 0},
@@ -489,6 +491,7 @@ def status():
         "jobs": jobs.status(),
         "ai_video": {"enabled": aivideo.enabled(), "model": aivideo.MODEL if aivideo.enabled() else None,
                      "resolution": aivideo.RESOLUTION,
+                     "budget": video_credits.budget_status(), "policy": video_pricing.policy(),
                      # Without object storage, finished clips live on the container disk
                      # and disappear on the next deploy.
                      "storage": objstore.enabled()},

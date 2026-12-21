@@ -305,7 +305,7 @@ def analytics(tenant_id: str = Depends(require_tenant)):
 def _ask_llm(tenant_id: str, system: str, user: str) -> str:
     """One metered LLM call. The quota is charged up front and refunded if no
     answer comes back, exactly as a copilot chat turn is."""
-    if not agent._API_KEY:
+    if not agent.enabled():
         raise HTTPException(status_code=503,
                             detail="AI features are not set up on this server yet.")
     ratelimit.enforce("agent", tenant_id, limit=20, window=60,

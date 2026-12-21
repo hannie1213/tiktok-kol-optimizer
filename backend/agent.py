@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field
 from backend import ratelimit, repo
 from backend.auth import require_tenant
 from backend.billing import PLANS, check_and_consume_agent
+from backend.service_config import get_config
 
 router = APIRouter()
 log = logging.getLogger("kol.agent")
@@ -328,6 +329,11 @@ _DISPATCH = {
 
 
 # ── LLM call (stdlib HTTP, OpenAI-compatible) ─────────────────────
+
+def enabled():
+    return bool(get_config("copilot") or _API_KEY)
+
+
 def _llm(messages: list, tools: list) -> dict:
     body = json.dumps({
         "model": _MODEL,
@@ -335,19 +341,20 @@ def _llm(messages: list, tools: list) -> dict:
         "tools": tools,
         "temperature": 0.3,
     }).encode("utf-8")
+    cfg = get_config('copilot')
     request = urllib.request.Request(
-        _BASE_URL + "/chat/completions",
+        ("https://api.deepseek.com" if cfg else _BASE_URL) + "/chat/completions",
         data=body,
-        headers={"Authorization": "Bearer " + _API_KEY, "Content-Type": "application/json"},
+        headers={"Content-Type": "application/json"},
         method="POST",
     )
+    request.add_unredirected_header("Authorization", "Bearer " + cfg.get("api_key", _API_KEY))
     try:
         with urllib.request.urlopen(request, timeout=90) as r:
             return json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        # The upstream body can carry provider/account details — log it, and
-        # give the merchant a neutral message.
-        log.error("LLM HTTP %s: %s", e.code, e.read().decode("utf-8", "replace")[:500])
+        # Keep the upstream response body out of logs and merchant errors.
+        log.error("LLM HTTP %s", e.code)
         raise HTTPException(status_code=502,
                             detail="The AI copilot is temporarily unavailable — please try again shortly.")
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
@@ -403,7 +410,7 @@ class ChatRequest(BaseModel):
 
 @router.post("/agent/chat")
 def chat(req: ChatRequest, tenant_id: str = Depends(require_tenant)):
-    if not _API_KEY:
+    if not enabled():
         raise HTTPException(
             status_code=503,
             detail="Agent not configured — set DEEPSEEK_API_KEY (and optionally AGENT_BASE_URL / AGENT_MODEL).",

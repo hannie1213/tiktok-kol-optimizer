@@ -5,76 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
     <title>Lumio — Page not found</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><defs><linearGradient id='s' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23FFFFFF'/><stop offset='.45' stop-color='%23BFC3CA'/><stop offset='.7' stop-color='%237E838C'/><stop offset='1' stop-color='%23E6E8EB'/></linearGradient></defs><rect width='40' height='40' rx='10' fill='%230A0A0B'/><circle cx='20' cy='20' r='10' fill='none' stroke='url(%23s)' stroke-width='1.8'/><path d='M27.07 8.6Q27.07 12.93 31.4 12.93Q27.07 12.93 27.07 17.26Q27.07 12.93 22.74 12.93Q27.07 12.93 27.07 8.6Z' fill='%23FFFFFF'/></svg>" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="/lumio.svg" />
+    <link href="/fonts/fonts.css" rel="stylesheet" />
     <style>
-        :root { --font-ui: 'Manrope', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', sans-serif; }
         * { box-sizing: border-box; }
-        html, body { height: 100%; margin: 0; }
         body {
-            display: flex; align-items: center; justify-content: center; padding: 24px;
-            font-family: var(--font-ui); color: #E6E8EB; -webkit-font-smoothing: antialiased;
-            background:
-                radial-gradient(60% 50% at 20% 10%, rgba(40,58,110,.35), transparent 70%),
-                radial-gradient(50% 40% at 85% 90%, rgba(28,40,84,.35), transparent 70%),
-                #08080A;
-            overflow: hidden;
+            min-height: 100vh; min-height: 100dvh; margin: 0; display: grid; place-items: center;
+            background: radial-gradient(ellipse at 50% 80%, #eeebff, #fff 68%);
+            font: 450 16px/1.65 Inter, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+            color: #101127;
         }
-        .stars, .stars::after {
-            position: fixed; inset: -50%; pointer-events: none;
-            background-image:
-                radial-gradient(1px 1px at 10% 20%, #fff, transparent),
-                radial-gradient(1px 1px at 30% 70%, #BFC3CA, transparent),
-                radial-gradient(1.5px 1.5px at 55% 35%, #fff, transparent),
-                radial-gradient(1px 1px at 75% 80%, #9FB3D9, transparent),
-                radial-gradient(1px 1px at 90% 15%, #fff, transparent),
-                radial-gradient(1px 1px at 45% 90%, #BFC3CA, transparent);
-            background-size: 340px 340px;
-            animation: drift 120s linear infinite;
-            opacity: .7;
-        }
-        .stars::after { content: ""; inset: 0; background-size: 520px 520px; animation-duration: 200s; opacity: .5; }
-        @keyframes drift { to { transform: translate3d(-340px, -170px, 0); } }
-        @keyframes twinkle { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
-        @media (prefers-reduced-motion: reduce) { .stars, .stars::after, .code span { animation: none; } }
-        main { position: relative; text-align: center; max-width: 460px; }
-        .code { font-size: clamp(88px, 22vw, 150px); font-weight: 700; letter-spacing: -.06em; line-height: 1; }
-        .code span {
-            display: inline-block;
-            background: linear-gradient(160deg, #FFFFFF 10%, #BFC3CA 45%, #7E838C 70%, #9FB3D9 100%);
-            -webkit-background-clip: text; background-clip: text; color: transparent;
-        }
-        .code span.o { animation: twinkle 3.2s ease-in-out infinite; }
-        h1 { font-size: 20px; margin: 18px 0 6px; letter-spacing: -.01em; }
-        p { color: #8B8F98; font-size: 14.5px; line-height: 1.7; margin: 0 0 26px; }
-        a.btn {
-            display: inline-block; padding: 12px 26px; border-radius: 99px; text-decoration: none;
-            font-weight: 600; font-size: 14px; color: #0B1220;
-            background: linear-gradient(135deg, #FFFFFF, #D9DCE1 55%, #BFC3CA);
-            box-shadow: 0 14px 38px -14px rgba(217,220,225,.6);
-            transition: transform .3s cubic-bezier(.34,1.56,.64,1);
-        }
-        a.btn:hover { transform: translateY(-2px); }
+        main { text-align: center; max-width: 460px; padding: 32px 22px; }
+        .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 26px; letter-spacing: -.055em; font-weight: 740; }
+        .code { color: #5c48ef; margin-top: 32px; font-size: clamp(82px, 20vw, 128px); line-height: 1; font-weight: 720; letter-spacing: -.065em; }
+        h1 { font-size: 26px; margin: 18px 0 8px; letter-spacing: -.02em; }
+        p { color: #555971; margin: 0 0 26px; }
+        a.btn { display: inline-block; text-decoration: none; font-size: 15px; font-weight: 620; padding: 13px 21px; background: #5944ec; color: white; border-radius: 11px; }
+        a.btn:hover { background: #4a37e0; }
         .zh { display: none; }
         html[lang="zh-CN"] .en { display: none; }
         html[lang="zh-CN"] .zh { display: revert; }
     </style>
 </head>
 <body>
-    <div class="stars" aria-hidden="true"></div>
     <main>
-        <div class="code" aria-hidden="true"><span>4</span><span class="o">0</span><span>4</span></div>
-        <h1><span class="en">This page drifted out of orbit</span><span class="zh">这个页面飘出了星系</span></h1>
-        <p><span class="en">The link may be old or mistyped. Everything else is where you left it.</span><span class="zh">链接可能已失效或输入有误，其他内容都还在原处。</span></p>
+        <div class="brand"><img src="/lumio.svg" width="33" height="33" alt="">Lumio</div>
+        <div class="code">404</div>
+        <h1><span class="en">Page not found</span><span class="zh">找不到此页面</span></h1>
+        <p><span class="en">The link may be outdated. Check the address or return to the homepage.</span><span class="zh">链接可能已失效。请检查地址，或返回首页。</span></p>
         <a class="btn" href="/"><span class="en">Back to Lumio</span><span class="zh">返回 Lumio</span></a>
     </main>
     <script>
         // Same language as the console (kol_lang), else the browser's.
         try {
             var l = localStorage.getItem('kol_lang') || (navigator.language || '');
-            if (/^zh/i.test(l)) document.documentElement.lang = 'zh-CN';
+            if (/^zh/i.test(l)) { document.documentElement.lang = 'zh-CN'; document.title = 'Lumio — 找不到此页面'; }
         } catch (e) {}
     </script>
 </body>

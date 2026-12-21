@@ -23,6 +23,7 @@ from backend import tenancy
 from backend.db import (
     AdminAudit,
     ApiInterest,
+    DataSource,
     Calibration,
     Campaign,
     Kol,
@@ -294,7 +295,7 @@ def tenant_wipe(tenant_id: str) -> None:
         pass
     with _write_lock, _session() as s:
         for model in (Kol, KolSnapshot, Campaign, TenantPlan, UsageCounter, PaymentOrder,
-                      TeamInvite, TenantDoc, User):
+                      TeamInvite, TenantDoc, DataSource, User):
             s.query(model).filter(model.tenant_id == tenant_id).delete(synchronize_session=False)
         s.query(Calibration).filter(Calibration.tenant_id == tenant_id).delete(synchronize_session=False)
         s.query(Tenant).filter(Tenant.id == tenant_id).delete(synchronize_session=False)
@@ -646,14 +647,23 @@ def campaigns_get(tenant_id: str, campaign_id: int) -> Optional[dict]:
         return dict(row.doc) if row else None
 
 
+def _deleted_campaign_id(s, tenant_id):
+    # Never let a delayed settlement for a deleted campaign target a new one.
+    s.scalar(select(Tenant.id).where(Tenant.id == tenant_id).with_for_update())
+    return s.scalar(select(TenantDoc).where(TenantDoc.tenant_id == tenant_id,
+                                             TenantDoc.kind == "last_deleted_campaign"))
+
+
 def campaigns_add(tenant_id: str, doc: dict) -> dict:
     """Insert a campaign, assigning the next per-tenant id into doc['id']."""
     _ensure_migrated(tenant_id)
     for attempt in (0, 1):
         try:
             with _write_lock, _session() as s:
-                cid = (s.scalar(select(func.max(Campaign.campaign_id)).where(
-                    Campaign.tenant_id == tenant_id)) or 0) + 1
+                deleted = _deleted_campaign_id(s, tenant_id)
+                highest = s.scalar(select(func.max(Campaign.campaign_id)).where(
+                    Campaign.tenant_id == tenant_id)) or 0
+                cid = max(highest, deleted.doc["last"] if deleted else 0) + 1
                 doc = {**doc, "id": cid}
                 s.add(Campaign(tenant_id=tenant_id, campaign_id=cid,
                                created_at=doc.get("created_at", ""),
@@ -664,13 +674,18 @@ def campaigns_add(tenant_id: str, doc: dict) -> dict:
                 raise
 
 
-def campaigns_put(tenant_id: str, campaign_id: int, doc: dict) -> bool:
+def campaigns_put(tenant_id: str, campaign_id: int, doc: dict, *, manual_result=False) -> bool:
     _ensure_migrated(tenant_id)
     with _write_lock, _session() as s:
         row = s.scalar(select(Campaign).where(Campaign.tenant_id == tenant_id,
-                                              Campaign.campaign_id == campaign_id))
+                                              Campaign.campaign_id == campaign_id).with_for_update())
         if row is None:
             return False
+        if row.doc.get("shop_results"):
+            if manual_result:
+                return False
+            # Preserve the final settlement even if the pipeline editor opened earlier.
+            doc = {**row.doc, "pipeline": doc.get("pipeline", {})}
         row.doc = doc
         row.status = doc.get("status", row.status)
         return True
@@ -679,9 +694,16 @@ def campaigns_put(tenant_id: str, campaign_id: int, doc: dict) -> bool:
 def campaigns_delete(tenant_id: str, campaign_id: int) -> bool:
     _ensure_migrated(tenant_id)
     with _write_lock, _session() as s:
+        deleted = _deleted_campaign_id(s, tenant_id)
         res = s.execute(delete(Campaign).where(Campaign.tenant_id == tenant_id,
                                                Campaign.campaign_id == campaign_id))
-        return res.rowcount > 0
+        if not res.rowcount:
+            return False
+        if not deleted:
+            s.add(TenantDoc(tenant_id=tenant_id, kind="last_deleted_campaign", doc={"last": campaign_id}))
+        elif campaign_id > deleted.doc["last"]:
+            deleted.doc = {"last": campaign_id}
+        return True
 
 
 # ════════════════════════════════════════════════════════════════
@@ -753,6 +775,7 @@ def plan_claim_reminder(tenant_id: str, key: str) -> bool:
 #  QR-payment orders
 # ════════════════════════════════════════════════════════════════
 _ORDER_FIELDS = ("order_no", "tenant_id", "email", "plan", "months", "amount", "currency",
+                 "payment_method", "recipient", "qr_version", "fx", "video_points",
                  "status", "reference", "note", "created_at", "submitted_at", "decided_at")
 ORDER_OPEN = ("pending", "submitted")
 
@@ -780,7 +803,7 @@ def order_update(order_no: str, expect_status: Optional[tuple] = None, **changes
     of those states (so two operators can't both confirm it). Returns the
     updated order, or None when it is missing / in another state."""
     with _write_lock, _session() as s:
-        o = s.scalar(select(PaymentOrder).where(PaymentOrder.order_no == order_no))
+        o = s.scalar(select(PaymentOrder).where(PaymentOrder.order_no == order_no).with_for_update())
         if o is None or (expect_status and o.status not in expect_status):
             return None
         for k, v in changes.items():

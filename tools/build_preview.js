@@ -6,8 +6,9 @@
  *   uvicorn backend.main:app --port 8000          # in another terminal
  *   node tools/build_preview.js [http://localhost:8000] [out.html]
  *
- * Needs Playwright (require('playwright')). The output is one HTML file; publish
- * it next to frontend/dist/output.css and frontend/og.jpg.
+ * Needs Playwright (require('playwright')). Serve the output at the root of
+ * a separate static origin alongside frontend/{fonts,assets,dist}, lumio.svg,
+ * og.jpg, landing.js, legal.html and the stylesheets from frontend/.
  */
 const fs = require('fs');
 const path = require('path');
@@ -27,12 +28,17 @@ async function record(browser, lang) {
         const req = r.request();
         const u = new URL(r.url());
         if (u.origin !== new URL(BASE).origin || !['fetch', 'xhr'].includes(req.resourceType())) return;
-        try { rec[req.method() + ' ' + u.pathname + u.search] = { s: r.status(), b: await r.json() }; } catch (e) { /* not JSON */ }
+        try {
+            const data = await r.json();
+            // A recorded preview must not include an actual sign-in token.
+            if (u.pathname === '/auth/demo' && data.token) data.token = 'offline-demo';
+            rec[req.method() + ' ' + u.pathname + u.search] = { s: r.status(), b: data };
+        } catch (e) { /* not JSON */ }
     });
     const settle = ms => page.waitForTimeout(ms);
     await page.goto(BASE + '/'); await settle(1200);
-    await page.evaluate(() => enterDemo()); await settle(2500);
-    await page.click('#run-btn'); await settle(6000);
+    await page.click('.home-pitch [data-demo]');
+    await page.waitForSelector('#results-section');
     for (const p of PAGES) { await page.evaluate(p => showPage(p), p); await settle(1300); }
     await page.evaluate(() => showPage('dashboard')); await settle(500);
     await page.evaluate(() => { const k = (lastOptimizeData.selected_kols || [])[0]; if (k) openKolDetail(k.id); }); await settle(1500);
@@ -44,7 +50,7 @@ async function record(browser, lang) {
 }
 
 (async () => {
-    const browser = await chromium.launch();
+    const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH});
     const REC = { en: await record(browser, 'en'), zh: await record(browser, 'zh') };
     await browser.close();
 
@@ -56,8 +62,8 @@ async function record(browser, lang) {
   if(!ls){ var fake={getItem:function(k){return k in mem?mem[k]:null},setItem:function(k,v){mem[k]=String(v)},removeItem:function(k){delete mem[k]},clear:function(){mem={}},key:function(){return null},length:0};
     try{ Object.defineProperty(window,'localStorage',{value:fake,configurable:true}); }catch(e){}
     try{ Object.defineProperty(window,'sessionStorage',{value:fake,configurable:true}); }catch(e){} }
-  try{ (ls||window.localStorage).removeItem('kol_token'); }catch(e){}
-  var REC=${JSON.stringify(REC)};
+  try{ (ls||window.localStorage).removeItem('kol_token'); (ls||window.localStorage).removeItem('kol_email'); }catch(e){}
+  var REC=${JSON.stringify(REC).replace(/</g, '\\u003c')};
   function find(lang,m,path,search){ var R=REC[lang]||REC.en; var k=m+' '+path+search; if(R[k]) return R[k];
     for(var key in R){ var q=key.indexOf('?'); var base=q<0?key:key.slice(0,q); if(base===m+' '+path) return R[key]; }
     return lang==='en'?null:find('en',m,path,search); }
@@ -70,9 +76,14 @@ async function record(browser, lang) {
     else { status=403; body={detail:DENIED[lang]}; }
     return new Promise(function(res){ setTimeout(function(){ res(new Response(JSON.stringify(body),{status:status,headers:{'Content-Type':'application/json'}})); }, m==='GET'?120:700); });
   };
-  // In the preview, signing in = opening the demo account.
-  window.addEventListener('DOMContentLoaded', function(){ var orig=window.enterApp;
-    if(typeof orig==='function') window.enterApp=function(){ if(!window.AUTH_TOKEN && typeof AUTH_TOKEN!=='undefined' && !AUTH_TOKEN && typeof enterDemo==='function') return enterDemo(); return orig.apply(this,arguments); }; });
+  // Never request credentials or payments on a recorded demo.
+  window.addEventListener('DOMContentLoaded', function(){
+    var demo=document.querySelector('.home-pitch [data-demo]');
+    document.querySelectorAll('[data-login], [data-start], [data-choose]').forEach(function(b){
+      b.onclick=function(){ demo.click(); };
+    });
+    window.startFromDemo=function(){ toast(DENIED[LANG]); };
+  });
 })();
 </script>`;
     const html = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'index.html'), 'utf8');

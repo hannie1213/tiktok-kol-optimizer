@@ -9,7 +9,7 @@ animate one product photo.
 Provider
 --------
 Replicate's HTTP API (https://replicate.com/docs/reference/http):
-  POST /v1/predictions        {"version": "<owner>/<model>", "input": {...}}
+  POST /v1/models/{owner}/{model}/predictions   {"input": {...}}
   GET  /v1/predictions/{id}   status: starting | processing | succeeded | failed | canceled
 Outputs are deleted by Replicate an hour after the run, so a finished clip is
 downloaded once and kept under VIDEO_DIR/<tenant>/<job>.mp4 — or, when an
@@ -21,8 +21,8 @@ video, 4–12 s, 480p/720p; priced per second of output). Its input fields are
 prompt, image, duration, resolution and aspect_ratio. Another model can be set
 with VIDEO_MODEL as long as it accepts the same fields.
 
-Every clip costs the operator real money, so clips are metered per plan
-(PLANS[...]["monthly_ai_videos"]); a clip that fails is not counted.
+Paid subscribers spend one credit per five seconds. A failure releases user
+credits, but still counts toward the monthly estimated provider budget.
 
 Config (env)
 ------------
@@ -43,21 +43,21 @@ import json
 import logging
 import os
 import re
-import threading
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from http.client import HTTPException as HTTPClientError
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from backend import activity, ratelimit, repo
+from backend import activity, objstore, ratelimit, repo, video_credits
 from backend.auth import current_user, require_tenant
-from backend.billing import PLANS, plan_limits
-from backend import objstore
+from backend.video_credits import KIND, RUNNING
 from backend.db import VIDEO_DIR
+from backend.service_config import get_config
 
 router = APIRouter()
 log = logging.getLogger("kol.aivideo")
@@ -68,31 +68,28 @@ MODEL = (os.environ.get("VIDEO_MODEL") or "bytedance/seedance-1-lite").strip()
 RESOLUTION = (os.environ.get("VIDEO_RESOLUTION") or "720p").strip()
 DURATIONS = (5, 10)
 ASPECTS = ("9:16", "1:1", "16:9")
-KIND = "ai_video"
-RUNNING = ("starting", "processing")
 _GIVE_UP_AFTER = timedelta(minutes=30)
 _MAX_BYTES = 150 * 1024 * 1024
 _DATA_URL = re.compile(r"^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$")
-_lock = threading.Lock()
+
+
+def _token():
+    return get_config("ai_video").get("api_key", TOKEN)
 
 
 def enabled() -> bool:
-    return bool(TOKEN)
+    return bool(_token())
 
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _month() -> str:
-    return _now().strftime("%Y-%m")
-
-
 # ── Provider calls (tests replace these three) ────────────────────
 def _request(method: str, url: str, body: Optional[dict] = None, extra: Optional[dict] = None) -> dict:
     req = urllib.request.Request(url, method=method,
                                  data=json.dumps(body).encode("utf-8") if body is not None else None)
-    req.add_header("Authorization", "Bearer " + TOKEN)
+    req.add_unredirected_header("Authorization", "Bearer " + _token())
     req.add_header("Content-Type", "application/json")
     for k, v in (extra or {}).items():
         req.add_header(k, v)
@@ -102,6 +99,9 @@ def _request(method: str, url: str, body: Optional[dict] = None, extra: Optional
 
 def provider_create(model_input: dict) -> dict:
     # Cancel-After stops a stuck run from billing indefinitely.
+    if re.fullmatch(r"[\w.-]+/[\w.-]+", MODEL):
+        return _request("POST", f"{API_BASE}/models/{MODEL}/predictions", {"input": model_input},
+                        {"Cancel-After": "20m"})
     return _request("POST", API_BASE + "/predictions", {"version": MODEL, "input": model_input},
                     {"Cancel-After": "20m"})
 
@@ -113,7 +113,9 @@ def provider_get(prediction_id: str) -> dict:
 def provider_download(url: str, path: str) -> int:
     """Save the output file; returns its size. Output files may need the token."""
     req = urllib.request.Request(url)
-    req.add_header("Authorization", "Bearer " + TOKEN)
+    if req.type == 'https' and (req.host in ('api.replicate.com', 'replicate.delivery')
+                                or req.host.endswith('.replicate.delivery')):
+        req.add_unredirected_header("Authorization", "Bearer " + _token())
     size = 0
     with urllib.request.urlopen(req, timeout=120) as r, open(path + ".part", "wb") as f:
         while True:
@@ -139,6 +141,9 @@ def _object_key(tenant_id: str, job_id: int) -> str:
 
 def delete_bucket_files(tenant_id: str) -> None:
     """Best effort: remove a workspace's clips from object storage."""
+    # Capture legacy spend before the tenant and its jobs are wiped.
+    if repo.docs_count(tenant_id, KIND):
+        video_credits.budget_status()
     if not objstore.enabled():
         return
     for j in repo.docs_list(tenant_id, KIND, limit=1000):
@@ -156,89 +161,80 @@ def _public(job: dict) -> dict:
     return out
 
 
-def _used_this_month(tenant_id: str) -> int:
-    month = _month()
-    return sum(1 for j in repo.docs_list(tenant_id, KIND, limit=1000)
-               if (j.get("created_at") or "")[:7] == month and j.get("status") != "failed")
-
-
-def _limit(tenant_id: str) -> Optional[int]:
-    from backend import growth
-    if growth.trial_active(tenant_id):          # clips cost real money: a trial keeps the Free allowance
-        return PLANS["free"]["monthly_ai_videos"]
-    return plan_limits(tenant_id).get("monthly_ai_videos")
-
-
 def _fail(tenant_id: str, job: dict, reason: str) -> dict:
     job.update(status="failed", error=reason[:200], finished_at=_now().isoformat())
-    return repo.doc_put(tenant_id, KIND, job["id"], job) or job
+    return video_credits.save(tenant_id, job)
 
 
 def _refresh(tenant_id: str, job: dict) -> dict:
     """Bring a running job up to date with the provider; download when done."""
     if job.get("status") not in RUNNING:
         return job
-    with _lock:
-        job = repo.doc_get(tenant_id, KIND, job["id"]) or job        # another request may have finished it
-        if job.get("status") not in RUNNING:
-            return job
-        if not job.get("prediction_id"):
-            return _fail(tenant_id, job, "The video service did not accept the job.")
+    job, claimed = video_credits.claim_poll(tenant_id, job["id"])
+    if not claimed:
+        return job
+    if not job.get("prediction_id"):
+        return _fail(tenant_id, job, "The video service did not accept the job.")
+    try:
+        p = provider_get(job["prediction_id"])
+    except (OSError, HTTPClientError, ValueError) as e:
+        log.warning("video status check failed job=%s: %s", job["id"], e)
+        created = datetime.fromisoformat(job["created_at"])
+        if _now() - created > _GIVE_UP_AFTER:
+            return _fail(tenant_id, job, "The video service did not respond in time.")
+        return video_credits.save(tenant_id, job)
+    status = p.get("status") if isinstance(p, dict) else None
+    if status in RUNNING:
+        if _now() - datetime.fromisoformat(job["created_at"]) > _GIVE_UP_AFTER:
+            return _fail(tenant_id, job, "The video took too long to generate.")
+        job["status"] = status
+        return video_credits.save(tenant_id, job)
+    if status == "succeeded":
+        out = p.get("output")
+        url = out[0] if isinstance(out, list) and out else out
+        if not isinstance(url, str) or not url.startswith("https://"):
+            return _fail(tenant_id, job, "The video service returned no video.")
+        path = _path(tenant_id, job["id"])
         try:
-            p = provider_get(job["prediction_id"])
-        except (urllib.error.URLError, TimeoutError, ValueError) as e:
-            log.warning("video status check failed job=%s: %s", job["id"], e)
-            created = datetime.fromisoformat(job["created_at"])
-            if _now() - created > _GIVE_UP_AFTER:
-                return _fail(tenant_id, job, "The video service did not respond in time.")
-            return job
-        status = p.get("status")
-        if status in RUNNING:
-            if _now() - datetime.fromisoformat(job["created_at"]) > _GIVE_UP_AFTER:
-                return _fail(tenant_id, job, "The video took too long to generate.")
-            if status != job["status"]:
-                job["status"] = status
-                job = repo.doc_put(tenant_id, KIND, job["id"], job) or job
-            return job
-        if status == "succeeded":
-            out = p.get("output")
-            url = out[0] if isinstance(out, list) and out else out
-            if not isinstance(url, str) or not url.startswith("https://"):
-                return _fail(tenant_id, job, "The video service returned no video.")
-            path = _path(tenant_id, job["id"])
             os.makedirs(os.path.dirname(path), exist_ok=True)
+            size = provider_download(url, path)
+        except (OSError, HTTPClientError, ValueError) as e:
+            log.warning("video download failed job=%s: %s", job["id"], e)
+            return _fail(tenant_id, job, "The finished video could not be downloaded.")
+        if objstore.enabled():
             try:
-                size = provider_download(url, path)
-            except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
-                log.warning("video download failed job=%s: %s", job["id"], e)
-                return _fail(tenant_id, job, "The finished video could not be downloaded.")
-            if objstore.enabled():
-                try:
-                    objstore.put_file(_object_key(tenant_id, job["id"]), path, "video/mp4")
-                    job["stored"] = "bucket"
-                    os.remove(path)
-                except (urllib.error.URLError, TimeoutError, OSError) as e:
-                    # keep the local copy; it still works until the next redeploy
-                    log.warning("video upload to bucket failed job=%s: %s", job["id"], e)
-            job.update(status="succeeded", size=size, error=None, finished_at=_now().isoformat())
-            return repo.doc_put(tenant_id, KIND, job["id"], job) or job
-        # failed / canceled: say so plainly; the provider's text can be long or technical
-        log.info("video job failed job=%s status=%s error=%s", job["id"], status, str(p.get("error"))[:300])
-        return _fail(tenant_id, job, "The video service could not generate this clip. "
-                                     "Try a different description or image.")
+                objstore.put_file(_object_key(tenant_id, job["id"]), path, "video/mp4")
+                job["stored"] = "bucket"
+                os.remove(path)
+            except (OSError, HTTPClientError, ValueError) as e:
+                # keep the local copy; it still works until the next redeploy
+                log.warning("video upload to bucket failed job=%s: %s", job["id"], e)
+        job.update(status="succeeded", size=size, error=None, finished_at=_now().isoformat())
+        return video_credits.save(tenant_id, job)
+    # failed / canceled: say so plainly; the provider's text can be long or technical
+    log.info("video job failed job=%s status=%s", job["id"], status)
+    return _fail(tenant_id, job, "The video service could not generate this clip. "
+                                 "Try a different description or image.")
 
 
 # ── endpoints ─────────────────────────────────────────────────────
 @router.get("/studio/videos/config")
 def config(tenant_id: str = Depends(require_tenant)):
-    return {"enabled": enabled(), "model": MODEL if enabled() else None, "durations": list(DURATIONS),
-            "aspects": list(ASPECTS), "used": _used_this_month(tenant_id), "limit": _limit(tenant_id)}
+    from backend import payments
+    me, configured = current_user(), enabled()
+    return {"enabled": configured, "model": MODEL if configured else None,
+            "durations": list(DURATIONS), "aspects": list(ASPECTS),
+            "owner": bool(me and me["role"] == "owner"), "checkout_available": payments.enabled(),
+            **video_credits.summary(tenant_id)}
 
 
 class VideoRequest(BaseModel):
     prompt: str = Field(..., min_length=4, max_length=1500)
     image: Optional[str] = Field(None, max_length=400_000)       # data URL, ≤ ~256 KB once decoded
     duration: int = 5
+    allow_extra: bool = Field(default=False, strict=True)
+    max_extra: Optional[int] = Field(None, ge=0, le=2, strict=True)
+    request_id: Optional[str] = Field(None, pattern=r"^[a-zA-Z0-9_-]{8,80}$")
     aspect: str = Field("9:16", max_length=5)
 
 
@@ -252,39 +248,38 @@ def create(req: VideoRequest, tenant_id: str = Depends(require_tenant)):
         raise HTTPException(status_code=422, detail=f"aspect must be one of {list(ASPECTS)}")
     if req.image and not _DATA_URL.match(req.image):
         raise HTTPException(status_code=422, detail="The image must be a JPEG, PNG or WebP picture.")
-    limit = _limit(tenant_id)
-    if limit is not None and _used_this_month(tenant_id) >= limit:
-        raise HTTPException(status_code=402,
-                            detail=f"Monthly AI video limit reached ({limit} clips on your plan). "
-                                   "Upgrade for more AI video clips.")
     ratelimit.enforce("ai-video", tenant_id, limit=6, window=600,
                       detail="You're starting videos very quickly — wait for the current ones to finish.")
-    running = [j for j in repo.docs_list(tenant_id, KIND, limit=50) if j.get("status") in RUNNING]
-    if len(running) >= 3:
-        raise HTTPException(status_code=409, detail="Three videos are already being generated — wait for one to finish.")
-
     me = current_user()
-    job = repo.doc_add(tenant_id, KIND, {
+    job, is_new = video_credits.reserve(tenant_id, {
+        "request_id": req.request_id,
         "status": "starting", "prompt": " ".join(req.prompt.split()), "duration": req.duration,
         "aspect": req.aspect, "has_image": bool(req.image), "created_by": me["email"] if me else "",
         "prediction_id": None, "error": None, "size": None, "finished_at": None,
-    }, _now().isoformat())
+    }, req.allow_extra, req.max_extra)
+    if not is_new:
+        return _public(job)
     model_input = {"prompt": job["prompt"], "duration": req.duration, "resolution": RESOLUTION,
                    "aspect_ratio": req.aspect}
     if req.image:
         model_input["image"] = req.image                       # the model then follows the image's shape
     try:
         p = provider_create(model_input)
+        if not isinstance(p, dict) or not p.get("id"):
+            raise ValueError("No video prediction ID")
     except urllib.error.HTTPError as e:
-        log.error("video create HTTP %s: %s", e.code, e.read().decode("utf-8", "replace")[:300])
+        log.error("video create HTTP %s", e.code)
         _fail(tenant_id, job, "The video service rejected the request.")
         raise HTTPException(status_code=502, detail="The AI video service is temporarily unavailable — please try again shortly.")
-    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+    except (OSError, HTTPClientError, ValueError) as e:
         log.error("video create failed: %s", e)
         _fail(tenant_id, job, "The video service could not be reached.")
         raise HTTPException(status_code=502, detail="The AI video service is temporarily unavailable — please try again shortly.")
+    if p.get("status") in ("failed", "canceled"):
+        return _public(_fail(tenant_id, job, "The video service could not generate this clip. "
+                                            "Try a different description or image."))
     job.update(prediction_id=p.get("id"), status=p.get("status") if p.get("status") in RUNNING else "starting")
-    job = repo.doc_put(tenant_id, KIND, job["id"], job) or job
+    job = video_credits.save(tenant_id, job)
     activity.record(tenant_id, "video.create", job["prompt"][:60], f"{req.duration}s")
     return _public(_refresh(tenant_id, job) if p.get("status") not in RUNNING else job)
 
@@ -321,20 +316,16 @@ def video_file(job_id: int, tenant_id: str = Depends(require_tenant)):
 
 @router.delete("/studio/videos/{job_id}")
 def delete_video(job_id: int, tenant_id: str = Depends(require_tenant)):
-    job = _own(tenant_id, job_id)
-    if job.get("status") in RUNNING and job.get("prediction_id"):
-        try:                                                     # best effort: stop paying for it
-            _request("POST", f"{API_BASE}/predictions/{job['prediction_id']}/cancel", {})
-        except Exception:                                        # noqa: BLE001
+    job = video_credits.remove(tenant_id, job_id)
+    path = _path(tenant_id, job["id"])
+    for copy in (path, path + ".part"):
+        try:
+            os.remove(copy)
+        except OSError:
             pass
-    try:
-        os.remove(_path(tenant_id, job["id"]))
-    except OSError:
-        pass
     if job.get("stored") == "bucket" and objstore.enabled():
         try:
             objstore.delete(_object_key(tenant_id, job["id"]))
         except Exception:                                        # noqa: BLE001
             log.warning("could not delete bucket copy of video job=%s", job["id"])
-    repo.doc_delete(tenant_id, KIND, job["id"])
     return {"deleted": True}

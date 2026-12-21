@@ -60,7 +60,8 @@ def _off_brand(hexcode: str) -> bool:
 
 def test_no_green_or_warm_brand_colours():
     files = ["frontend/index.html", "frontend/admin.html", "frontend/legal.html",
-             "frontend/404.html", "frontend/src/input.css"]
+             "frontend/404.html", "frontend/admin.css", "frontend/src/input.css", "frontend/landing.css",
+             "frontend/auth.css", "frontend/console.css"]
     bad = []
     for f in files:
         for n, line in enumerate((ROOT / f).read_text(encoding="utf-8").splitlines(), 1):
@@ -68,3 +69,26 @@ def test_no_green_or_warm_brand_colours():
                 if _off_brand(m.group(0)):
                     bad.append(f"{f}:{n} {m.group(0)}")
     assert not bad, "off-brand colours: " + ", ".join(bad)
+
+
+def test_public_site_is_self_contained():
+    html = client.get("/", headers=HTML).text
+    assert "http://testserver/og.jpg" in html and "__SITE__" not in html
+    assert '<link rel="canonical" href="http://testserver/"' in html
+    for page in (html, client.get("/legal.html").text, client.get("/admin.html").text,
+                 client.get("/missing").text):
+        assert "fonts.googleapis.com" not in page
+        assert "/fonts/fonts.css" in page
+        assert "/lumio.svg" in page
+
+    for asset in ("landing.js", "landing.css", "console.css", "auth.css", "lumio.svg",
+                  "assets/creators.webp", "fonts/fonts.css"):
+        assert "/" + asset in html
+        response = client.get("/" + asset)
+        assert response.status_code == 200 and response.content
+
+    assert '/admin.css' in client.get('/admin.html').text
+    assert '#sidebar' in client.get('/admin.css').text
+    css = client.get("/fonts/fonts.css").text
+    for filename in re.findall(r"url\('\./([^']+)'\)", css):
+        assert client.get("/fonts/" + filename).content.startswith(b"wOF2")

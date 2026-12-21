@@ -13,7 +13,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi.testclient import TestClient
 from backend.main import app
-from backend import aivideo, billing, growth, notify, payments, ratelimit, repo, settings
+from backend import video_credits, growth, notify, payments, ratelimit, repo, settings
 
 client = TestClient(app)
 ADMIN = {"X-Admin-Key": "operator-key-for-tests"}
@@ -65,8 +65,8 @@ def test_trial_once_per_workspace_then_lapses_to_free():
     assert timedelta(days=6, hours=23) < ends - datetime.now(timezone.utc) <= timedelta(days=7)
 
     assert client.post("/billing/trial", headers=h).status_code == 409       # only once
-    # AI clips cost real money: a trial keeps the Free allowance.
-    assert aivideo._limit(tenant) == billing.PLANS["free"]["monthly_ai_videos"]
+    assert not video_credits.paid_member(tenant)
+    assert not video_credits.summary(tenant)["can_buy"]
 
     # When the week is over the plan is Free again, and no second trial.
     repo.plan_set(tenant, "pro", "", expires_at=(datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat())
@@ -103,6 +103,7 @@ def test_referral_rewards_both_sides_once_after_a_confirmed_payment():
     b = repo.plan_info(tb)
     assert b["plan"] == "pro"
     days_b = (datetime.fromisoformat(b["expires_at"]) - datetime.now(timezone.utc)).days
+    assert video_credits.paid_member(tb) and not video_credits.paid_member(ta)
     assert 58 <= days_b <= 60                                                     # 30 paid + 30 reward
     a = repo.plan_info(ta)
     assert a["plan"] == "pro"                                                     # Free referrer → Pro for 30 days

@@ -242,3 +242,163 @@ def test_qr_upload_rejects_non_images_and_needs_the_admin_key():
     assert big.status_code == 413
     assert client.post("/admin/pay-qr", files={"file": ("qr.png", PNG, "image/png")}).status_code == 403
     assert client.delete("/admin/pay-qr").status_code == 403
+
+
+@pytest.fixture
+def rate(monkeypatch):
+    quote = dict(rate="1.65500000", date="2026-04-02", source="ECB", stale=False)
+    monkeypatch.setattr(payments.fx, "current_rate", lambda: quote.copy() if quote else None)
+    return quote
+
+
+def test_dual_wallet_checkout_and_retired_codes(rate):
+    """The old unlabelled image never becomes a TNG or an Alipay code."""
+    _, headers, _ = _register()
+    ali = '/admin/pay-qr?method=alipay'
+    details = dict(recipient='Test Merchant')
+    file = {'file': ('alipay.png', PNG, 'image/png')}
+    try:
+        repo.system_set('pay_qr', {'data': 'b2xk'})
+        assert client.delete('/admin/pay-qr?method=tng', headers=ADMIN).is_success
+        assert not payments.enabled()
+        assert client.get('/billing/pay-qr', headers=headers).status_code == 404
+        assert client.post(ali, files=file, headers=ADMIN).status_code == 422
+        assert client.get(ali, headers=ADMIN).json()['fx'] == rate
+        assert client.post(ali, data=details, files=file).status_code == 403
+        assert client.post(ali, data=details, files=file, headers=ADMIN).is_success
+        config = client.get('/billing/pay-config', headers=headers).json()
+        assert config['enabled'] and set(config['methods']) == {'alipay'}
+        assert config['qr_image'] is None
+        cfg = config['methods']['alipay']
+        assert cfg['currency'] == 'CNY' and cfg['payee'] == 'Test Merchant'
+        assert cfg['prices']['pro'] == {'1':48.00, '3':143.99, '12':479.95}
+        assert client.get(cfg['qr_image'], headers=headers).content == PNG
+        assert client.post('/billing/orders', json={'plan':'pro'}, headers=headers).status_code == 503
+        payments.store_qr(PNG)
+        both = client.get('/billing/pay-config', headers=headers).json()['methods']
+        assert both['tng']['currency'] == 'MYR' and both['tng']['qr_image'] != cfg['qr_image']
+        body = dict(plan='pro', months=3, payment_method='alipay', qr_version=cfg['version'])
+        assert client.post('/billing/orders', json=body, headers=headers).status_code == 409
+        body['fx_quote'] = cfg['fx_quote']
+        rate['rate'] = '1.70000000'
+        assert client.post('/billing/orders', json=body, headers=headers).status_code == 409
+        rate['rate'] = '1.65500000'
+        o = client.post('/billing/orders', json=dict(body, amount=1, currency='MYR'), headers=headers).json()
+        assert o['payment_method']=='alipay' and o['currency']=='CNY' and o['amount']==143.99
+        assert o['recipient']=='Test Merchant'
+        assert o['fx'] == dict(rate, base_myr=87)
+        assert o['video_points'] == 0
+        rate.clear()
+        paused = client.get('/billing/pay-config', headers=headers).json()['methods']
+        assert paused['alipay']['prices'] == {} and paused['alipay']['fx'] is None
+        assert paused['tng']['prices']['pro']['1'] == 29
+        assert client.post('/billing/orders', json=dict(body,months=1), headers=headers).status_code == 503
+        assert client.post('/billing/orders', json=body, headers=headers).json()['order_no']==o['order_no']
+        assert client.post('/billing/orders', json=dict(body,payment_method='other'), headers=headers).status_code==422
+        rate.update(rate='1.70000000', date='2026-04-03', source='ECB', stale=False)
+        assert client.post('/billing/orders', json=body, headers=headers).json()['fx'] == o['fx']
+        assert client.post(ali, data=dict(details,recipient='Other Merchant'), headers=ADMIN).is_success
+        assert client.get(cfg['qr_image'], headers=headers).status_code == 409
+        assert client.post('/billing/orders', json=body, headers=headers).status_code == 409
+        assert client.get(ali, headers=ADMIN).json()['prices']['pro']['1']==49.3
+        assert client.delete(ali,headers=ADMIN).is_success
+        assert client.get(cfg['qr_image'], headers=headers).status_code == 404
+        assert client.get(both['tng']['qr_image'], headers=headers).is_success
+        # A person who already paid can still submit after the wallet is retired.
+        no = o['order_no']
+        assert client.post(f'/billing/orders/{no}/submit', json=dict(reference=_ref()),headers=headers).is_success
+        paid = client.post(f'/admin/orders/{no}/confirm',headers=ADMIN).json()['order']
+        assert paid['fx'] == o['fx']
+        assert paid['amount']==143.99 and paid['currency']=='CNY' and paid['payment_method']=='alipay'
+        assert _order(headers)['payment_method']=='tng'
+    finally:
+        repo.system_set('pay_qr',None)
+        repo.system_set('pay_qr.alipay',None)
+        payments.store_qr(PNG)
+
+
+def test_legacy_manual_alipay_code_auto_converts_without_reupload(rate):
+    _, headers, _ = _register()
+    try:
+        payments.store_qr(PNG, 'alipay', 'Test')
+        qr = repo.system_get('pay_qr.alipay')
+        qr['monthly_fen'] = dict(pro=1234, team=12345)
+        repo.system_set('pay_qr.alipay', qr)
+        cfg = client.get('/billing/pay-config', headers=headers).json()['methods']['alipay']
+        assert cfg['version'] == qr['updated_at']
+        assert cfg['prices']['team']['1'] == 163.85
+        assert cfg['prices']['video_pack'] == {'0': 33.10}
+        assert client.get(cfg['qr_image'], headers=headers).content == PNG
+    finally:
+        repo.system_set('pay_qr.alipay', None)
+
+
+@pytest.mark.parametrize('method,amount,currency', [('tng', 20, 'MYR'), ('alipay', 33.10, 'CNY')])
+def test_video_pack_credit_after_confirmation_only(monkeypatch, rate, method, amount, currency):
+    from backend import aivideo, video_credits
+    monkeypatch.setattr(aivideo, 'enabled', lambda: True)
+    _, headers, tid = _register()
+    try:
+        if method == 'alipay':
+            payments.store_qr(PNG, 'alipay', 'Test')
+        cfg = client.get('/billing/pay-config', headers=headers).json()['methods'][method]
+        body = dict(plan='video_pack', months=0, payment_method=method, qr_version=cfg['version'],
+                    fx_quote=cfg['fx_quote'], amount=1, video_points=500)
+        def buy(**override):
+            return client.post('/billing/orders', json=dict(body, **override), headers=headers)
+        assert buy().status_code == 403
+        assert buy(months=1).status_code == 422
+        assert client.post('/billing/trial', headers=headers).is_success
+        assert buy().status_code == 403
+        repo.plan_set(tid, 'pro', expires_at=(datetime.now(timezone.utc)+timedelta(days=30)).isoformat())
+        plan = repo.plan_info(tid)
+        monkeypatch.setenv('VIDEO_MONTHLY_BUDGET_USD', '0')
+        assert buy().status_code == 503
+        monkeypatch.setenv('VIDEO_MONTHLY_BUDGET_USD', '20')
+        monkeypatch.setattr(aivideo, 'enabled', lambda: False)
+        assert buy().status_code == 503
+        monkeypatch.setattr(aivideo, 'enabled', lambda: True)
+        order = buy().json()
+        assert order['video_points'] == 5 and order['amount'] == amount and order['currency'] == currency
+        assert order['fx'] == (dict(rate, base_myr=20) if method == 'alipay' else None)
+        no = order['order_no']
+        checkout = '/billing/pay-config?video_pack=true'
+        assert client.get(checkout, headers=headers).json()['pack_available']
+        assert buy().json()['order_no'] == no
+        monkeypatch.setenv('VIDEO_MONTHLY_BUDGET_USD', '0')
+        assert not client.get(checkout, headers=headers).json()['pack_available']
+        # Already-paid customers can submit the proof and still receive their credits.
+        ref = _ref()
+        submit = f'/billing/orders/{no}/submit'
+        assert client.post(submit, json=dict(reference=ref), headers=headers).is_success
+        assert video_credits.summary(tid)['extra'] == 0
+        assert client.post(f'/admin/orders/{no}/reject', json={}, headers=ADMIN).is_success
+        assert video_credits.summary(tid)['extra'] == 0
+        assert client.post(submit, json=dict(reference=ref), headers=headers).is_success
+        confirm = f'/admin/orders/{no}/confirm'
+        result = client.post(confirm, headers=ADMIN).json()
+        assert result['video_points'] == 5 and result['order']['status'] == 'paid'
+        assert client.post(confirm, headers=ADMIN).status_code == 409
+        assert repo.plan_info(tid) == plan
+        assert video_credits.summary(tid)['extra'] == 5
+        assert video_credits.summary(tid)['remaining'] == 8
+        monkeypatch.setenv('VIDEO_MONTHLY_BUDGET_USD', '20')
+        repo.plan_set(tid, 'free')
+        assert buy().status_code == 403
+        repo.plan_set(tid, 'team')
+        assert video_credits.summary(tid)['remaining'] == 17
+    finally:
+        repo.system_set('pay_qr.alipay', None)
+
+
+def test_parallel_pack_checkouts_reuse_same_order(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from backend import aivideo
+    monkeypatch.setattr(aivideo, "enabled", lambda: True)
+    _, _, tenant = _register()
+    repo.plan_set(tenant, "team")
+    req = payments.OrderRequest(plan="video_pack", months=0)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        orders = list(pool.map(lambda _: payments.create_order(req, tenant), range(4)))
+    assert len({o["order_no"] for o in orders}) == 1
+    assert len(repo.orders_for_tenant(tenant)) == 1

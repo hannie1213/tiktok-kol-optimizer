@@ -20,6 +20,7 @@ Lumio is an independent tool. It is not affiliated with, endorsed by or sponsore
 | **Optimizer** | Six optimization algorithms compete on your creator pool; the winning lineup comes with predicted GMV, ROI, a likely range and three risk profiles (aggressive / balanced / safe). |
 | **Explainable picks** | Every creator comes with data-driven reasons ("Malaysia audience fit 92%", "engagement 87% above the category average"). |
 | **Creator library** | Starts from ~300 real creators across six SEA markets; add your own by form, CSV / Excel (FastMoss exports supported) or the Lumio Creator Capture Chrome extension. Estimated fees are flagged until you enter real quotes. |
+| **Data sources** | Import creator profiles, update analytics and settle campaigns using CSV, XLSX, JSON or the [push API](docs/API_SPEC.md#12-api-integrations). Operators can configure email, payments, AI and Telegram under `/admin.html#system`. |
 | **Explore pool** | An opt-in shared pool of creators other sellers captured. New entries stay private until a second workspace confirms them or the operator approves them, so no fake data gets in. |
 | **Campaigns & self-calibration** | Save a lineup as a campaign, log real GMV, and predictions recalibrate per market, category and creator. |
 | **Collaborations, contracts, templates** | Outreach pipeline, message log, contract tracking and reusable message templates. |
@@ -30,16 +31,21 @@ Lumio is an independent tool. It is not affiliated with, endorsed by or sponsore
 
 ## Plans
 
-Prices are in Malaysian ringgit; optimizer budgets and GMV are in USD because the site serves all of SEA.
+The catalog and TNG checkout use Malaysian ringgit. Alipay checkout converts the full MYR price to CNY using a cached daily reference rate (ECB, with Frankfurter as a fallback) and rounds the total once to the nearest fen. Each order keeps its original amount. Existing Alipay QR codes work without re-uploading, and new orders ignore previous manual CNY prices. Without a valid rate, new Alipay orders pause while TNG stays available. Optimizer budgets and GMV use USD.
 
 | | Free | Pro | Team |
 |---|---|---|---|
 | Price | RM0 | RM29 / month | RM99 / month |
 | Optimization runs | 10 / month | 300 / month | Unlimited |
 | AI copilot chats | 20 / month | 500 / month | Unlimited |
+| AI video credits per workspace | 0 | 3 / month | 12 / month |
 | Team seats | 1 | 3 | 10 |
 
-Yearly terms cost 10 months. Pro has a 7-day free trial, and a referral gives both sides 30 extra days after the first payment. Payment is by scanning the operator's DuitNow QR code; the operator confirms each payment in the admin console (`/admin.html`), which activates the plan.
+Yearly terms cost 10 months. Pro has a 7-day free trial, and a referral gives both sides 30 extra days after the first subscription payment. Sellers choose an enabled wallet (TNG or Alipay), scan its code and submit a payment reference or receipt. The operator verifies the deposit in the wallet and confirms the order in `/admin.html` to activate a subscription or issue purchased credits.
+
+**AI video** requires an active paid membership. Free, trial, demo and referral-only access are excluded. Included credits reset each UTC calendar month. A 5-second clip costs 1 credit and a 10-second clip costs 2. Failed generations return credits. Deleting a clip does not. Owners can buy 5 extra credits for RM20. These carry over and require an active paid plan to use. Spending them requires explicit consent and never triggers an automatic payment.
+
+The site reserves an estimated US$0.25 per 5 seconds before submitting each generation, including attempts that later fail. The default site-wide budget is US$20 per UTC calendar month. Generation and pack purchases pause when the remaining budget cannot cover the requested clip or a full pack, respectively. Check current model pricing and set a spending limit with the provider where available. Actual charges may exceed the estimate.
 
 ---
 
@@ -54,9 +60,9 @@ pip install -r requirements.txt
 uvicorn backend.main:app --reload          # Windows: start_server.bat
 ```
 
-Open <http://localhost:8000/>, click **Launch console → Create one**. API docs are at <http://localhost:8000/docs> in development (switched off in production).
+Open <http://localhost:8000/>. Choose **Get started free** to register or **Try live demo** for a temporary workspace. The budget calculator on the homepage uses fixed examples from the public seed library, without accessing a workspace or consuming quota. API docs are at <http://localhost:8000/docs> in development (switched off in production).
 
-The front-end is a single `frontend/index.html` served by FastAPI. After changing Tailwind classes or `frontend/src/input.css`, rebuild the stylesheet with `npm ci && npm run build:css`.
+FastAPI serves `frontend/index.html` with `landing.js`, `landing.css`, `auth.css` and `console.css`. The font files and their licenses are in `frontend/fonts/`. Add new icon names to the Material Symbols subset as described in `NOTICE.txt`. After changing Tailwind classes or `frontend/src/input.css`, rebuild the stylesheet with `npm ci && npm run build:css`.
 
 ## Deploy
 
@@ -70,12 +76,15 @@ With `APP_ENV=production` the app refuses to start on an unsafe configuration (m
 | `DATABASE_URL` | PostgreSQL in production (SQLite when unset) |
 | `JWT_SECRET`, `ADMIN_KEY` | Sign-in tokens and the operator console (Render generates both) |
 | `APP_BASE_URL`, `SMTP_*`, `OPERATOR_EMAIL` | Email verification, password reset, renewal reminders, payment notices |
-| `PAY_PAYEE_NAME` | Name shown next to the payment QR (the QR image itself is uploaded in `/admin.html`) |
+| `PAY_PAYEE_NAME` | TNG payee name. Upload each QR code and set the Alipay payee in `/admin.html`. |
 | `DEEPSEEK_API_KEY` | AI copilot |
 | `REPLICATE_API_TOKEN`, `S3_*` | AI video clips and their storage (Cloudflare R2) |
+| `VIDEO_MONTHLY_BUDGET_USD`, `VIDEO_COST_PER_5S_USD` | Site-wide monthly video budget (set to 0 to pause) and estimated cost per 5 seconds |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Instant "a seller says they paid" alerts |
 
 ---
+
+Before accepting customers, verify the WhatsApp and WeChat handles in `PAY_CONTACT` in `frontend/index.html`. They are used for manual payments, QR payment support and account recovery when SMTP is unavailable. Test the email links, a trial, and order approval with your own configuration.
 
 ## How the optimizer works
 
@@ -122,6 +131,8 @@ tests/       pytest suite (isolated from production data)
 ```bash
 pytest tests/ --tb=short
 ```
+
+For an optional English and Chinese browser check, install the Python Playwright package and its Chromium browser, then run `python tools/check_site.py`. Set `CHROMIUM_PATH` to use an existing Chromium executable. This starts an isolated local API and checks the budget example, live demo, registration, yearly billing and cross-tab sign-out at phone and desktop widths.
 
 The suite covers the algorithms, scoring, every API area (auth and tenant isolation, billing and payments, workspaces, the Explore pool, admin), production hardening, full Chinese/English parity and the brand palette. GitHub Actions runs it on every push and pull request to `dev` and `master`.
 

@@ -125,7 +125,8 @@ def record_actual(campaign_id: int, req: ActualResultsUpdate, _t: str = Depends(
     c["status"] = "completed"
     c["completed_at"] = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
 
-    repo.campaigns_put(tenant, campaign_id, c)
+    if not repo.campaigns_put(tenant, campaign_id, c, manual_result=True):
+        raise HTTPException(409, "投放已删除或已通过店铺结算复盘 / Campaign deleted or settled.")
     activity.record(tenant, "campaign.results", c.get("name", ""), f"actual GMV {req.actual_total_gmv:,.0f}")
 
     # Close the loop: fold this outcome into the tenant's GMV calibration so

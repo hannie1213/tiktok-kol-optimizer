@@ -23,6 +23,7 @@ import sys
 import time
 import uuid
 import contextvars
+from functools import cache
 from typing import Dict, List, Optional
 from fastapi import FastAPI, HTTPException, Query, Depends, Request
 from fastapi.encoders import jsonable_encoder
@@ -73,7 +74,7 @@ from backend.pool import router as pool_router
 from backend.studio import router as studio_router
 from backend.news import router as news_router, admin_router as news_admin_router
 from backend.aivideo import router as aivideo_router
-from backend import jobs
+from backend import jobs, service_config, connections
 
 @contextlib.asynccontextmanager
 async def _lifespan(_app):
@@ -125,6 +126,8 @@ app.include_router(billing_router)
 app.include_router(crud_router)
 app.include_router(campaigns_router)
 app.include_router(admin_router)
+app.include_router(service_config.router)
+app.include_router(connections.router)
 app.include_router(agent_router)
 app.include_router(guide_router)
 app.include_router(payments_router)
@@ -152,6 +155,8 @@ async def _localised_validation_error(request: Request, exc: RequestValidationEr
     """Malformed input gets one readable sentence (in the console's language)
     instead of pydantic's English error list, which the UI would otherwise show
     verbatim — or as "[object Object]"."""
+    if request.url.path.startswith(('/admin/services', '/api/connections')):
+        return JSONResponse(status_code=422, content={'detail': 'Invalid configuration or import format'})
     errs = exc.errors()
     first = errs[0] if errs else {}
     field = next((str(p) for p in reversed(first.get("loc") or []) if isinstance(p, str) and p != "body"), "")
@@ -178,9 +183,9 @@ async def _capture_ui_lang(request, call_next):
 # cross-origin form posts.
 _CSP = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-    "font-src 'self' data: https://fonts.gstatic.com; "
+    "script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "font-src 'self'; "
     "img-src 'self' data: blob: https:; "
     "connect-src 'self'; "
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
@@ -214,6 +219,8 @@ async def _harden(request: Request, call_next):
                     request.url.path, response.status_code, ms)
 
     h = response.headers
+    if request.url.path.startswith(('/admin/', '/api/connections', '/billing/pay-config', '/billing/orders')):
+        h["Cache-Control"] = "no-store"
     h["X-Request-ID"] = rid
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "DENY")
@@ -333,6 +340,10 @@ class OptimizeResponse(BaseModel):
     countries: List[str]
     category: str
     candidates: int
+    min_cost: Optional[float] = Field(
+        default=None, exclude_if=lambda value: value is None,
+        description="Lowest matching creator fee in USD when the budget is too low.",
+    )
     best_algorithm: str
     selected_kols: List[KOLResult]
     total_cost: float
@@ -785,14 +796,56 @@ def health():
     return {"status": "ok", "database": "ok"}
 
 
+@cache
+def _landing_preview() -> list:
+    """Fixed Beauty campaign examples, computed once per worker from the public seed.
+
+    Never call load_kols or build_algorithm_result here: both use a private
+    workspace, including its calibration history. No input comes from visitors.
+    """
+    kols = [_dict_to_kol(row) for row in tenancy.load_template_seed()
+            if row["category"] == "beauty" and row["country"] in VALID_COUNTRIES]
+    if not kols:
+        return []
+    kols, _ = shortlist_candidates(kols, compute_creator_score(kols))
+    preview = []
+    for budget in (1000, 2500, 5000, 7500, 10000):
+        # Bound first-request latency while keeping the actual overlap objective.
+        state, _, _ = tabu_search(kols, budget, max_iter=24, seed=42)
+        result = summarize_state(state, kols)
+        cost = round(result["total_cost"], 2)
+        gmv = round(result["total_gmv"], 2)
+        if not 0 < cost <= budget or not math.isfinite(gmv):
+            return []
+        preview.append({"budget": budget, "cost": cost, "gmv": gmv,
+                        "roi": round(gmv / cost, 4), "count": result["selected_count"]})
+    return preview
+
+
 @app.get("/app-config")
 def app_config():
-    """Public feature switches the frontend needs before anyone signs in."""
+    """Public feature switches, plan terms and anonymous campaign examples."""
     notice = repo.system_get("announcement")
-    from backend import agent
+    from backend import agent, aivideo, billing, payments
+    try:
+        preview = _landing_preview()
+    except Exception:
+        # A malformed seed should not break sign-in or the rest of the console.
+        log.exception("Could not build the landing page preview")
+        preview = []
     return {"email_enabled": mailer.enabled(),
-            "ai_enabled": bool(agent._API_KEY),
+            "ai_enabled": agent.enabled(),
+            "video_enabled": aivideo.enabled(),
             "billing_self_serve": settings.BILLING_SELF_SERVE,
+            "qr_enabled": payments.enabled(),
+            "plans": {key: {"monthly": payments.list_price(key, 1),
+                            "yearly": payments.list_price(key, 12),
+                            "seats": plan["seats"],
+                            "runs": plan["monthly_optimizations"],
+                            "chats": plan["monthly_agent_messages"],
+                            "videos": plan["monthly_ai_videos"]}
+                      for key, plan in billing.PLANS.items()},
+            "preview": preview,
             # Operator's site-wide notice (maintenance, new features); null when none.
             "announcement": {"id": notice["created_at"], "text": notice.get("text", ""),
                              "text_zh": notice.get("text_zh", ""), "level": notice.get("level", "info")}
@@ -807,42 +860,15 @@ def get_calibration(_t: str = Depends(require_tenant)):
 
 
 
-# ── API Connections (commercial expansion stubs) ──────────────────
-# Phase 1 (current): manual import only
-# Phase 2 (planned): creator marketplace, shop partner API
-# Phase 3 (planned): Third-party analytics (AsiaKOL, Cube Asia, Nox)
-
-class ApiConnectionRequest(BaseModel):
-    integration_type: str = Field(..., max_length=64)
-    # Accepted for forward compatibility but never read, logged or stored
-    # while the integrations are not live.
-    credentials: Dict[str, str] = {}
-
 class ApiInterestRequest(BaseModel):
     email: str = Field(..., max_length=254)
     integration_type: str = Field(..., max_length=64)
 
 _INTEREST_EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+$")
 
-@app.get("/api/connections")
-def list_connections():
-    """Return status of all available data source integrations."""
-    return {
-        "connections": [
-            {"id": "manual", "name": "Manual Import", "status": "active",
-             "description": "CSV upload and manual KOL entry"},
-            {"id": "tiktok_creator", "name": "Creator Marketplace API", "status": "coming_soon",
-             "description": "Auto-sync KOL profiles and audience demographics"},
-            {"id": "tiktok_shop", "name": "Shop Partner API", "status": "coming_soon",
-             "description": "Real GMV and commission data from affiliate campaigns"},
-            {"id": "third_party", "name": "Third-Party Analytics Platforms", "status": "coming_soon",
-             "description": "AsiaKOL, Cube Asia, Nox Influencer and similar"},
-        ]
-    }
-
 @app.post("/api/connections/interest")
 def register_interest(req: ApiInterestRequest, request: Request):
-    """Register merchant interest in a coming-soon integration."""
+    """Register merchant interest in a native provider integration."""
     ratelimit.enforce("interest", ratelimit.client_ip(request), limit=10, window=3600)
     if not _INTEREST_EMAIL_RE.match(req.email.strip()):
         raise HTTPException(status_code=422, detail="Invalid email address")
@@ -852,14 +878,6 @@ def register_interest(req: ApiInterestRequest, request: Request):
     email = req.email.strip().lower()
     record_interest(email, req.integration_type)   # persist for the operator console
     return {"status": "registered", "email": email, "integration_type": req.integration_type}
-
-@app.post("/api/connections/connect")
-def connect_integration(req: ApiConnectionRequest):
-    """Stub — integrations not yet live."""
-    return {
-        "status": "coming_soon",
-        "message": f"Integration '{req.integration_type}' is not yet available."
-    }
 
 # Cap how many candidates the metaheuristics actually search over. A large
 # connected creator library can hold hundreds of creators in a single
@@ -898,12 +916,15 @@ def optimize(req: OptimizeRequest, _t: str = Depends(_throttle_compute)):
     filtered = load_kols(countries=list(active_countries), category=req.category, related=True,
                          content_type=None if req.content_type == "all" else req.content_type)
 
-    if not filtered:
+    # Check the entire matching pool before charging a run or invoking any solver.
+    min_cost = min((k.cost for k in filtered), default=None)
+    if min_cost is None or min_cost > req.budget:
         return OptimizeResponse(
             budget=req.budget,
             countries=list(active_countries),
             category=req.category,
-            candidates=0,
+            candidates=len(filtered),
+            min_cost=min_cost,
             best_algorithm="none",
             selected_kols=[],
             total_cost=0.0,

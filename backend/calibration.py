@@ -71,7 +71,14 @@ def record_outcome(category: str, countries, predicted_gmv: float, actual_gmv: f
       - L1 global + L2 (category, country) segments from the campaign-level ratio
       - L3 per-creator factors from each creator's own actual/predicted ratio.
     """
-    data = load()
+    data = apply_outcome(load(), category, countries, predicted_gmv, actual_gmv, creator_ratios)
+    _save(data)
+    _CACHE.set(data)
+    return data
+
+
+def apply_outcome(data, category, countries, predicted_gmv, actual_gmv, creator_ratios):
+    """Update an isolated document so imports can commit it with the campaign."""
     if predicted_gmv and predicted_gmv > 0 and actual_gmv is not None and actual_gmv >= 0:
         ratio = _clamp(actual_gmv / predicted_gmv)
         _update_ewma(data["global"], ratio)
@@ -83,8 +90,6 @@ def record_outcome(category: str, countries, predicted_gmv: float, actual_gmv: f
     for cid, cratio in (creator_ratios or {}).items():
         creators[str(cid)] = _update_ewma(creators.get(str(cid), {"factor": 1.0, "n": 0}), _clamp(cratio))
 
-    _save(data)
-    _CACHE.set(data)
     return data
 
 

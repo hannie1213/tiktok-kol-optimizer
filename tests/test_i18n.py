@@ -25,6 +25,7 @@ from backend import i18n
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 INDEX = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+LANDING = (ROOT / "frontend" / "landing.js").read_text(encoding="utf-8")
 CJK = re.compile(r"[㐀-鿿！-～　-〿]")
 
 
@@ -138,6 +139,7 @@ def test_every_key_the_page_uses_exists_in_both_languages():
     used = set(re.findall(r'data-i18n(?:-html|-title|-ph|-aria)?="([^"]+)"', INDEX))
     used |= set(re.findall(r"\bT\('([\w.]+)'", INDEX)) - {k for k in re.findall(r"\bT\('([\w.]+\.)'", INDEX)}
     used = {k for k in used if not k.endswith(".")}          # T('act.' + x): a prefix, checked below
+    used.update(re.findall(r"\bT\('([\w.]+)'", LANDING))
     missing = sorted(k for k in used if k not in EN or k not in ZH)
     assert missing == []
 
