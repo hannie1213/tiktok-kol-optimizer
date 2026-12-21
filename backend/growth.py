@@ -6,8 +6,7 @@ Trial
 Every workspace may try Pro once for TRIAL_DAYS days, with no payment. The
 trial is an ordinary Pro term with an end date, so the plan drops back to Free
 by itself when it ends (repo.plan_get treats a lapsed term as Free). AI video
-clips are paid to the video provider per clip, so during a trial they stay at
-the Free allowance.
+generation requires a paid membership. A trial or standalone bonus is excluded.
 
 Referrals
 ---------
@@ -142,6 +141,11 @@ def extend_bonus(tenant_id: str, days: int = REWARD_DAYS) -> Optional[str]:
     else:
         plan, start = info["plan"], max(now, datetime.fromisoformat(info["expires_at"]))
     ends = (start + timedelta(days=days)).isoformat()
+    # Extending a trial or another promotion must not unlock paid video generation.
+    promos = repo.docs_list(tenant_id, "video_promo", limit=1)
+    if (info["plan"] == "free" or trial_active(tenant_id) or
+            (promos and promos[0].get("ends_at") == info["expires_at"])):
+        repo.doc_add(tenant_id, "video_promo", {"ends_at": ends}, now.isoformat())
     repo.plan_set(tenant_id, plan, now.isoformat(), expires_at=ends)
     return ends
 

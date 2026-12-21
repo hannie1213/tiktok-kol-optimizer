@@ -93,7 +93,7 @@
 
             <section id="overview" aria-label="运营概览">
                 <div class="kpis">
-                    <a href="#orders" data-orders="history" class="card kpi revenue">
+                    <a href="#orders" data-orders="history" class="card kpi revenue" title="已确认到账的套餐和点数加购合计，按币种分别统计">
                         <svg class="ribbon" aria-hidden="true"><use href="#ribbon"/></svg>
                         <div class="k-label"><i class="material-symbols-outlined" aria-hidden="true">payments</i>本月实收<i class="material-symbols-outlined" aria-hidden="true">north_east</i></div>
                         <strong id="k-rev">—</strong>
@@ -107,7 +107,7 @@
                     <a href="#users" data-filter="paid" class="card kpi">
                         <div class="k-label"><i class="material-symbols-outlined" aria-hidden="true">workspace_premium</i>付费工作区<i class="material-symbols-outlined" aria-hidden="true">north_east</i></div>
                         <strong id="k-paid">—</strong>
-                        <small title="按当前付费工作区的套餐标价估算，单位为马来西亚林吉特">预计月收入 <b id="k-mrr">—</b></small>
+                        <small title="按当前付费工作区的套餐标价估算，不含点数加购">套餐月收入估算 <b id="k-mrr">—</b></small>
                     </a>
                     <div class="card kpi">
                         <div class="k-label"><i class="material-symbols-outlined" aria-hidden="true">bolt</i>本月优化次数</div>
@@ -202,11 +202,11 @@
                     <a class="btn" href="#system"><i class="material-symbols-outlined" aria-hidden="true">qr_code_2</i>管理收款码</a>
                 </div>
                 <div class="card">
-                    <input id="order-search" type="search" placeholder="搜索订单号、邮箱或交易参考号" aria-label="搜索订单" oninput="renderOrders()" style="display:none">
+                    <input id="order-search" type="search" placeholder="搜索订单号、邮箱、购买内容或交易参考号" aria-label="搜索订单" oninput="renderOrders()" style="display:none">
                     <div class="table-wrap">
                         <table aria-label="付款订单">
                             <thead>
-                                <tr><th>订单号</th><th>账号</th><th>套餐</th><th>应付金额</th><th>交易参考号</th><th id="orders-time-th">提交时间</th><th>操作</th></tr>
+                                <tr><th>订单号</th><th>账号</th><th>购买内容</th><th>应付金额</th><th>交易参考号</th><th id="orders-time-th">提交时间</th><th>操作</th></tr>
                             </thead>
                             <tbody id="orders-body"><tr><td colspan="7" class="empty">加载中…</td></tr></tbody>
                         </table>
@@ -227,11 +227,12 @@
                     </article>
                     <article class="card panel" id="wallet-alipay">
                         <header class="panel-head"><h2>支付宝 <small>CNY</small></h2><span class="chip mute">读取中…</span></header>
+                        <p id="alipay-rate" class="note" hidden></p>
                         <div class="wallet-info"></div>
                         <div class="form-row"><button class="btn primary" data-wallet="alipay" disabled>设置支付宝</button></div>
                     </article>
                 </div>
-                <p class="note">仅展示已启用的收款码。旧版单码已停用。请在「付款订单」核对钱包、币种和实际到账金额再开通套餐。</p>
+                <p class="note">仅展示已启用的收款码。请在「付款订单」核对钱包、币种和下单时的应付金额。确认到账后，系统按订单开通套餐或发放加购点数。</p>
                 <div class="blockers" id="blockers" style="display:none"></div>
                 <div class="section-head">
                     <h2>外部服务</h2>
@@ -239,6 +240,7 @@
                 </div>
                 <p id="service-note" class="note" role="status">正在读取服务配置…</p>
                 <div id="service-grid"></div>
+                <article class="card panel" id="video-budget" hidden aria-labelledby="video-budget-title"></article>
                 <h2>运行环境与安全</h2>
                 <div id="status-grid"><div class="note">加载中…</div></div>
             </section>
@@ -345,11 +347,18 @@
             <label><span id="wallet-file-label"></span><input id="wallet-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
             <fieldset id="cny-settings">
                 <label>支付宝收款人（与扫码结果一致）<input name="recipient" maxlength="100" required></label>
-                <div class="wallet-prices">
-                    <label>Pro 月价（元）<input type="number" name="pro" inputmode="decimal" min="0.01" max="999999.99" step="0.01" required></label>
-                    <label>Team 月价（元）<input type="number" name="team" inputmode="decimal" min="0.01" max="999999.99" step="0.01" required></label>
+                <div class="wallet-quote">
+                    <h3>人民币价格预览</h3>
+                    <p id="wallet-rate" class="note"></p>
+                    <div id="wallet-totals" hidden>
+                        <div><span>周期</span><b>Pro</b><b>Team</b></div>
+                        <div data-months="1"><span>月付</span><span></span><span></span></div>
+                        <div data-months="3"><span>季付</span><span></span><span></span></div>
+                        <div data-months="12"><span>年付</span><span></span><span></span></div>
+                    </div>
+                    <p id="wallet-pack" hidden></p>
                 </div>
-                <p class="note" id="wallet-totals"></p>
+                <p class="note">季付按 3 个月、年付按 10 个月计算。系统将马币总价按参考汇率折算为人民币，四舍五入到分。订单创建后金额锁定。</p>
             </fieldset>
             <p class="err" id="wallet-error" role="alert"></p>
             <footer><button class="btn danger" type="button" id="wallet-delete">移除收款码</button>
@@ -551,7 +560,7 @@
                 renderStatus(st);
                 renderAudit(au.entries);
                 renderGrowth(gr);
-                loadPool(); loadAnnouncement(); loadNewsAdmin(); walletPanel.load();
+                loadPool(); loadAnnouncement(); loadNewsAdmin(); walletPanel.load(st.ai_video.policy);
                 const pending = ov.pending_orders ?? 0;
                 byId('pending-badge').textContent = pending;
                 byId('pending-badge').hidden = !pending;
@@ -743,7 +752,7 @@
                 ${d.members.map(m => `<div class="drow"><div>${esc(m.email)} ${m.email_verified ? '' : '<span>· 未验证</span>'}</div><span>${m.role === 'member' ? '成员' : '所有者'} · ${fmtDate(m.joined_at)}</span></div>`).join('')}
                 ${d.pending_invites.map(e => `<div class="drow"><div>${esc(e)}</div><span>邀请待接受</span></div>`).join('')}
                 <h4>最近订单</h4>
-                ${d.orders.length ? d.orders.map(o => `<div class="drow"><div>${esc(o.order_no)} · ${esc(PLAN_NAMES[o.plan] || o.plan)} × ${o.months} 个月</div><span>${walletPanel.label(o.payment_method)} · ${esc(o.currency)} ${Number(o.amount).toFixed(2)} · ${esc((ORDER_STATUS[o.status] || [o.status])[0])}</span></div>`).join('') : '<p style="font-size:12.5px;color:var(--mut)">没有订单。</p>'}
+                ${d.orders.length ? d.orders.map(o => `<div class="drow"><div>${esc(o.order_no)} · ${esc(orderItem(o))}</div><span>${walletPanel.label(o.payment_method)} · ${esc(o.currency)} ${Number(o.amount).toFixed(2)} · ${esc((ORDER_STATUS[o.status] || [o.status])[0])}${walletPanel.orderFx(o)}</span></div>`).join('') : '<p style="font-size:12.5px;color:var(--mut)">没有订单。</p>'}
                 <h4>最近操作</h4>
                 ${d.activity.length ? d.activity.map(a => `<div class="drow"><div>${esc(WS_ACT[a.action] || a.action)} · ${esc(a.target)}${a.detail ? ` <span>${esc(a.detail)}</span>` : ''}</div><span style="white-space:nowrap">${fmtDate(a.created_at)}</span></div>`).join('') : '<p style="font-size:12.5px;color:var(--mut)">还没有操作记录。</p>'}
                 <p style="font-size:11.5px;color:var(--mut);margin-top:22px">这里只显示数量、账单和操作记录，不显示商家的达人、投放或消息内容。</p>`;
@@ -893,9 +902,12 @@
         // ── System status ──
         function renderStatus(st) {
             const chip = (ok, yes, no) => `<span class="chip ${ok ? 'ok' : 'warn'}">${ok ? yes : no}</span>`;
-            const prices = Object.entries(st.payments.prices || {}).map(([p, v]) => `${PLAN_NAMES[p] || p} ${st.payments.currency} ${Number(v).toFixed(2)}/月`).join(' · ');
+            const prices = Object.entries(st.payments.prices || {}).filter(([id]) => id !== 'video_pack')
+                .map(([p, v]) => `${PLAN_NAMES[p] || p} ${st.payments.currency} ${Number(v).toFixed(2)}/月`);
+            const policy = st.ai_video.policy;
+            if (policy) prices.push(`加购 ${policy.pack_points} 点 RM${Number(policy.pack_myr).toFixed(2)}/包`);
             const payee = st.payments.payee ? '收款人 ' + st.payments.payee : '未设置收款人名称';
-            byId('payee-info').textContent = [payee, prices].filter(Boolean).join(' · ');
+            byId('payee-info').textContent = [payee, ...prices].join(' · ');
             servicePanel.load(st);
             const items = [
                 ['运行环境', `<span class="chip ${st.production ? 'ok' : 'mute'}">${st.production ? '生产模式' : '开发模式'}</span>`,
@@ -1097,6 +1109,10 @@
             pending: ['待付款', 'mute'], submitted: ['待确认', 'warn'], paid: ['已到账', 'ok'],
             rejected: ['已驳回', 'bad'], expired: ['已过期', 'mute'], cancelled: ['已取消', 'mute']
         };
+        function orderItem(o) {
+            if (o.plan === 'video_pack') return `AI 视频加购 · ${o.video_points} 点`;
+            return `${PLAN_NAMES[o.plan] || o.plan} × ${o.months} 个月`;
+        }
         function setOrderTab(tab) {
             ORDER_TAB = tab;
             ORDERS_RAW = [];
@@ -1109,7 +1125,7 @@
         }
         function renderOrders() {
             const q = ORDER_TAB === 'history' ? document.getElementById('order-search').value.trim().toLowerCase() : '';
-            ORDERS = ORDERS_RAW.filter(o => !q || [o.order_no, o.email, o.reference].some(v => (v || '').toLowerCase().includes(q)));
+            ORDERS = ORDERS_RAW.filter(o => !q || [o.order_no, o.email, o.reference, orderItem(o)].some(v => (v || '').toLowerCase().includes(q)));
             const tbody = document.getElementById('orders-body');
             if (!ORDERS.length) {
                 tbody.innerHTML = `<tr><td colspan="7" class="empty">${ORDER_TAB === 'history' ? '没有匹配的订单' : '没有待确认的付款'}</td></tr>`;
@@ -1126,8 +1142,8 @@
                 return `<tr>
                     <td class="num">${esc(o.order_no)}</td>
                     <td data-label="账号" class="email">${esc(o.email)}</td>
-                    <td data-label="套餐">${esc(PLAN_NAMES[o.plan] || o.plan)} × ${o.months} 个月</td>
-                    <td data-label="应付金额" class="num" style="text-align:right;font-weight:700;color:var(--cy)">${esc(o.currency)} ${Number(o.amount).toFixed(2)}<span class="sub">${walletPanel.label(o.payment_method)}</span></td>
+                    <td data-label="购买内容">${esc(orderItem(o))}</td>
+                    <td data-label="应付金额" class="num" style="text-align:right;font-weight:700;color:var(--cy)">${esc(o.currency)} ${Number(o.amount).toFixed(2)}<span class="sub">${walletPanel.label(o.payment_method)}</span>${walletPanel.orderFx(o)}</td>
                     <td data-label="交易参考号" class="num">${esc(o.reference || '—')}${o.has_proof ? `<br><button class="btn" style="margin-top:4px" onclick="viewProof('${esc(o.order_no)}')">查看截图</button>` : ''}</td>
                     <td data-label="订单状态及时间">${when}</td>
                     <td><div class="row-actions">${actions}</div></td>
@@ -1147,10 +1163,14 @@
         }
         async function confirmOrder(i) {
             const o = ORDERS[i];
-            if (!confirm(`确认已在${walletPanel.label(o.payment_method)}收款记录中看到 ${o.currency} ${Number(o.amount).toFixed(2)}？\n确认后将为 ${o.email} 开通 ${o.plan} × ${o.months} 个月。`)) return;
+            const effect = o.plan === 'video_pack' ?
+                `为 ${o.email} 发放 ${o.video_points} 点 AI 视频加购点数，套餐和到期日保持不变。` :
+                `为 ${o.email} 开通 ${orderItem(o)}。`;
+            if (!confirm(`确认已在${walletPanel.label(o.payment_method)}收款记录中看到 ${o.currency} ${Number(o.amount).toFixed(2)}？\n确认后将${effect}`)) return;
             try {
                 const d = await req(`/admin/orders/${o.order_no}/confirm`, { method: 'POST' });
-                toast(`已开通 ${o.email} · ${o.plan}` + (d.expires_at ? ` · 至 ${d.expires_at.slice(0, 10)}` : '') + (d.referral_reward ? ' · 推荐奖励已发放（双方各 +30 天）' : ''));
+                if (o.plan === 'video_pack') toast(`已为 ${o.email} 发放 ${d.video_points} 点 AI 视频加购点数`);
+                else toast(`已开通 ${o.email} · ${o.plan}` + (d.expires_at ? ` · 至 ${d.expires_at.slice(0, 10)}` : '') + (d.referral_reward ? ' · 推荐奖励已发放（双方各 +30 天）' : ''));
                 loadAll();
             } catch (e) {
                 if (e.message === 'AUTH') { logout(); return; }
@@ -1159,7 +1179,7 @@
         }
         async function rejectOrder(i) {
             const o = ORDERS[i];
-            const note = prompt(`驳回 ${o.order_no}（${o.email}）。可填写原因，用户会看到：`, '未在收款记录中找到这笔金额');
+            const note = prompt(`驳回 ${o.order_no}（${o.email} · ${orderItem(o)}）。可填写原因，用户会看到。`, '未在收款记录中找到这笔金额');
             if (note === null) return;
             try {
                 await req(`/admin/orders/${o.order_no}/reject`, { method: 'POST', body: JSON.stringify({ note }) });

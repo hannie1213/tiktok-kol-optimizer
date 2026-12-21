@@ -14,15 +14,27 @@ EMAIL = "layout-check@example.test"
 
 
 @contextmanager
-def isolated_admin():
+def isolated_admin(*, with_video=False):
     # Never inherit DATABASE_URL, credentials, SMTP settings or a real creator library.
     python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    interpreter = str(python) if python.exists() else sys.executable
     env = {k: os.environ[k] for k in ("PATH", "SYSTEMROOT", "HOME", "TMP", "TEMP") if k in os.environ}
     with TemporaryDirectory(prefix="lumio-admin-") as tmp:
         env.update(APP_ENV="production", KOL_DATA_DIR=tmp, SQLITE_DIR=tmp, JOBS_ENABLED="0",
                    JWT_SECRET=secrets.token_urlsafe(40), ADMIN_KEY=secrets.token_urlsafe(40))
+        if with_video:
+            env["VIDEO_API_TOKEN"] = "test-only-no-generation"
+        # The admin console previews Alipay prices even before a QR is uploaded.
+        # Seed only this disposable SQLite database so browser checks never need a live feed.
+        subprocess.run([interpreter, "-c", """
+from datetime import datetime, timezone
+from backend import repo
+now = datetime.now(timezone.utc)
+repo.system_set("fx.myr_cny", {"date": now.date().isoformat(), "rate": "1.65000000",
+                "source": "ECB", "fetched_at": now.isoformat()}, now.isoformat())
+"""], cwd=ROOT, env=env, check=True)
         proc = subprocess.Popen([
-            str(python) if python.exists() else sys.executable, "-m", "uvicorn", "backend.main:app",
+            interpreter, "-m", "uvicorn", "backend.main:app",
             "--host", "127.0.0.1", "--port", "0", "--no-access-log", "--no-use-colors",
         ], cwd=ROOT, env=env, stderr=subprocess.PIPE, text=True)
         try:
@@ -110,6 +122,11 @@ def check_admin(page, key):
             expect(loc("#btn-refresh")).to_be_enabled()
         elif section == "#system":
             expect(loc("#qr-state")).to_contain_text("未上传")
+            expect(loc("#alipay-rate")).to_contain_text("1 MYR = 1.65000000 CNY")
+            expect(loc("#video-budget")).to_be_visible()
+            for value in ("US$0.00", "US$20.00", "US$0.25", "Pro 3 点", "Team 12 点", "5 点 RM20.00"):
+                expect(loc("#video-budget")).to_contain_text(value)
+            check_width("budget")
 
     # Check that page two still maps to the correct account, and exporting
     # includes every matching page. These rows reuse the isolated user only.

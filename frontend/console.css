@@ -263,6 +263,7 @@ main > header { background: var(--bg1) !important; gap: 12px; }
 .wallet-list button:hover, .wallet-list button:focus-visible { border-color:var(--accent); }
 .wallet-list strong { color:var(--accent); margin-left:auto; font-variant-numeric:tabular-nums; }
 .wallet-list button span { color:var(--mut); font-size:21px; }
+.wallet-fx { margin:10px 0; padding:10px 12px; background:var(--bg2); border-radius:10px; color:var(--mut); font-size:12px; font-variant-numeric:tabular-nums; white-space:pre-line; line-height:1.65; overflow-wrap:anywhere; }
 .wallet-hint { margin:12px 0; font-size:13px; color:var(--mut); line-height:1.7; }
 .wallet-summary { margin:16px 0; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:16px; background:var(--bg2); padding:14px; border-radius:14px; }
 .wallet-summary > div { flex:1 1 132px; }

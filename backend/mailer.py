@@ -327,7 +327,8 @@ def send_order_to_operator(to: str, order: dict, base: str = "") -> bool:
         f"有一笔付款待确认：{amount}",
         [f"订单号：{order['order_no']}",
          f"账号：{order['email']}",
-         f"套餐：{order['plan']} × {order['months']} 个月",
+         (f"AI 视频加购 {order['video_points']} 点" if order['plan'] == "video_pack"
+          else f"套餐：{order['plan']} × {order['months']} 个月"),
          f"支付方式：{order.get('payment_method') or '旧版收款码'}",
          f"应付金额：{amount}",
          f"用户填写的交易参考号：{order.get('reference') or '—'}",

@@ -58,9 +58,11 @@ def telegram(text: str) -> bool:
 
 
 def order_submitted(order: dict, base_url: str = "", has_proof: bool = False) -> bool:
+    item = (f"{order['video_points']} AI video credits" if order['plan'] == "video_pack"
+            else f"{order['plan']} × {order['months']} mo")
     lines = [
         "💳 Lumio: payment to check",
-        f"Order {order['order_no']} · {order['plan']} × {order['months']} mo",
+        f"Order {order['order_no']} · {item}",
         f"Method {order.get('payment_method') or 'Legacy QR'}",
         f"Amount {order['currency']} {order['amount']:.2f}",
         f"Account {order.get('email') or '-'}",

@@ -269,6 +269,9 @@ class PaymentOrder(Base):
     payment_method: Mapped[str | None] = mapped_column(String(12))
     recipient: Mapped[str | None] = mapped_column(String(100))
     qr_version: Mapped[str | None] = mapped_column(String(40))
+    # Immutable quote and credit entitlement at checkout. Legacy orders have neither.
+    fx: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    video_points: Mapped[int] = mapped_column(Integer, default=0)
     # pending → submitted → paid | rejected ; pending → expired | cancelled
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
     reference: Mapped[str] = mapped_column(String(64), nullable=True)
@@ -374,6 +377,8 @@ _ADDED_COLUMNS = [
     ("payment_orders", "payment_method", "VARCHAR(12)"),
     ("payment_orders", "recipient", "VARCHAR(100)"),
     ("payment_orders", "qr_version", "VARCHAR(40)"),
+    ("payment_orders", "fx", "JSON"),
+    ("payment_orders", "video_points", "INTEGER NOT NULL DEFAULT 0"),
     ("usage_counters", "agent_messages", "INTEGER NOT NULL DEFAULT 0"),
     ("users", "email_verified", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("users", "lang", "VARCHAR(8) NOT NULL DEFAULT 'en'"),

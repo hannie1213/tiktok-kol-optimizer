@@ -17,7 +17,37 @@ const servicePanel = (() => {
     const form = byId('service-form');
     let settings = {}, current, sequence = 0, busy = false;
     const notice = byId('service-note');
+    function renderBudget({budget, policy} = {}) {
+        const panel = byId('video-budget');
+        panel.hidden = !budget || !policy;
+        if (panel.hidden) return;
+        const usd = amount => 'US$' + Number(amount).toLocaleString('en-US', {
+            minimumFractionDigits:2, maximumFractionDigits:4
+        });
+        const paused = budget.available_points < 1;
+        const percent = budget.limit_usd > 0 ? Math.min(100, 100 * budget.reserved_usd / budget.limit_usd) : 0;
+        panel.innerHTML = `
+            <header class="panel-head">
+                <h2 id="video-budget-title">AI 视频 · 全站预算 <span class="note">${esc(budget.month)} UTC</span></h2>
+                <span class="chip ${paused?'bad':'mute'}">${paused?'预算不足，暂停生成':'预算还可支持 '+esc(budget.available_points)+' 点'}</span>
+            </header>
+            <div class="video-budget-grid">
+                <div>
+                    <div class="video-costs"><span>已预留（估算）<b>${usd(budget.reserved_usd)}</b></span>
+                        <span>月上限 <b>${usd(budget.limit_usd)}</b></span></div>
+                    <progress aria-label="全站视频月预算预留比例" value="${percent}" max="100"></progress>
+                    <p class="note">每 5 秒按 ${usd(budget.unit_usd)} 估算，失败也计入预留额。实际费用以供应商账单为准。</p>
+                    ${budget.available_points < policy.pack_points ? '<p class="note">剩余预算不足一包，已暂停新加购。</p>' : ''}
+                </div>
+                <div>
+                    <p>每月额度 <b>Pro ${esc(policy.pro)} 点</b> · <b>Team ${esc(policy.team)} 点</b></p>
+                    <p>生成 5 秒用 1 点，10 秒用 2 点。加购 ${esc(policy.pack_points)} 点 RM${Number(policy.pack_myr).toFixed(2)}。</p>
+                    <p class="note">仅付费会员可用，免费、试用和演示账号无额度。</p>
+                </div>
+            </div>`;
+    }
     async function load(st) {
+        renderBudget(st.ai_video);
         const version = ++sequence;
         try {
             const data = await req('/admin/services');
@@ -117,6 +147,8 @@ const servicePanel = (() => {
         sequence++;
         dialog.close();
         settings = {};
+        byId('video-budget').hidden = true;
+        byId('video-budget').replaceChildren();
         for (const id of ['service-fields','service-grid','payee-info','payee-control']) byId(id).replaceChildren();
     }};
 })();

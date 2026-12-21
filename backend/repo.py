@@ -775,7 +775,7 @@ def plan_claim_reminder(tenant_id: str, key: str) -> bool:
 #  QR-payment orders
 # ════════════════════════════════════════════════════════════════
 _ORDER_FIELDS = ("order_no", "tenant_id", "email", "plan", "months", "amount", "currency",
-                 "payment_method", "recipient", "qr_version",
+                 "payment_method", "recipient", "qr_version", "fx", "video_points",
                  "status", "reference", "note", "created_at", "submitted_at", "decided_at")
 ORDER_OPEN = ("pending", "submitted")
 

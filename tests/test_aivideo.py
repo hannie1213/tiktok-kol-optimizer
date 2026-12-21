@@ -13,7 +13,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi.testclient import TestClient
 from backend.main import app
-from backend import aivideo, billing, repo
+from backend import aivideo, repo
 
 client = TestClient(app)
 IMG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD"
@@ -122,19 +122,21 @@ def test_list_output_and_provider_failure(provider):
     assert client.get(f"/studio/videos/{c['id']}", headers=h).json()["status"] == "failed"
 
 
-def test_quota_counts_only_clips_that_did_not_fail(provider, monkeypatch):
-    monkeypatch.setitem(billing.PLANS["free"], "monthly_ai_videos", 1)
-    h, _ = _account()
+def test_paid_credits_meter_seconds_and_refund_failed_jobs(provider):
+    h, _ = _account("pro")
     cfg = client.get("/studio/videos/config", headers=h).json()
-    assert cfg["enabled"] and cfg["limit"] == 1 and cfg["used"] == 0 and cfg["durations"] == [5, 10]
+    assert cfg["enabled"] and cfg["limit"] == 3 and cfg["used"] == 0 and cfg["durations"] == [5, 10]
+    assert cfg["paid_member"] and cfg["owner"] and cfg["remaining"] == 3
 
-    first = _start(h).json()
-    r = _start(h)
-    assert r.status_code == 402 and "1 clips" in r.json()["detail"]
-    provider["state"] = {"status": "failed", "error": "x"}
-    client.get(f"/studio/videos/{first['id']}", headers=h)          # the failure frees the slot
-    assert client.get("/studio/videos/config", headers=h).json()["used"] == 0
+    first = _start(h, duration=10).json()
+    assert _start(h, duration=10).status_code == 402
     assert _start(h).status_code == 200
+    assert _start(h).status_code == 402
+    provider["state"] = {"status": "failed", "error": "x"}
+    client.get(f"/studio/videos/{first['id']}", headers=h)
+    assert client.get("/studio/videos/config", headers=h).json()["used"] == 1
+    assert _start(h, duration=10).status_code == 200
+    assert [job["duration"] for job in provider["created"]] == [10, 5, 10]
 
 
 def test_a_rejected_request_is_not_charged(provider):
@@ -220,3 +222,106 @@ def test_presigned_urls_are_well_formed(monkeypatch):
     assert url.startswith("https://acc.r2.cloudflarestorage.com/lumio/videos/t1/5.mp4?")
     for part in ("X-Amz-Expires=300", "X-Amz-Credential=AKID%2F", "X-Amz-Signature=", "response-content-disposition="):
         assert part in url
+
+
+def test_paid_gate_blocks_free_trial_demo_lapsed_and_promo(provider):
+    from backend import growth
+
+    h, tenant = _account()
+
+    def blocked(headers):
+        cfg = client.get("/studio/videos/config", headers=headers).json()
+        assert not cfg["paid_member"] and not cfg["can_buy"] and cfg["remaining"] == 0
+        assert _start(headers, allow_extra=True).status_code == 402
+
+    blocked(h)
+    assert client.post("/billing/trial", headers=h).status_code == 200
+    blocked(h)
+    growth.extend_bonus(tenant)
+    blocked(h)
+    repo.plan_set(tenant, "pro", expires_at=(datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat())
+    blocked(h)
+    demo = client.post("/auth/demo").json()
+    dh = {"Authorization": f"Bearer {demo['token']}"}
+    repo.plan_set(client.get("/auth/me", headers=dh).json()["tenant_id"], "team")
+    blocked(dh)
+    assert provider["created"] == []
+
+
+def test_retry_and_deletion_never_mint_points(provider):
+    h, tenant = _account("pro")
+    rid = uuid.uuid4().hex
+    job = _start(h, request_id=rid, duration=10).json()
+    assert _start(h, request_id=rid, duration=10).json() == job
+    url = f"/studio/videos/{job['id']}"
+    assert client.delete(url, headers=h).status_code == 409
+    provider["state"] = {"status": "succeeded", "output": "https://replicate.delivery/z.mp4"}
+    assert client.get(url, headers=h).json()["ready"]
+    repo.plan_set(tenant, "free")
+    assert client.get(url + "/file", headers=h).status_code == 200
+    assert client.delete(url, headers=h).status_code == 200
+    repo.plan_set(tenant, "pro")
+    assert client.get("/studio/videos/config", headers=h).json()["remaining"] == 1
+    assert _start(h, request_id=rid, duration=10).status_code == 409
+    assert _start(h, duration=10).status_code == 402
+    assert len(provider["created"]) == 1
+
+
+def test_only_confirmed_extra_points_can_be_used_and_require_consent(provider):
+    h, tenant = _account("pro")
+    no = uuid.uuid4().hex[:12]
+    repo.order_create(tenant_id=tenant, order_no=no, email="user@example.com", amount=20,
+                      plan="video_pack", months=0, video_points=5, status="submitted")
+
+    def balance():
+        return client.get("/studio/videos/config", headers=h).json()
+
+    assert _start(h, duration=10).status_code == 200
+    assert _start(h, duration=10, allow_extra=True).status_code == 402
+    assert balance()["extra"] == 0
+    repo.order_update(no, status="paid")
+    assert balance()["extra"] == 5
+    assert _start(h, duration=10).status_code == 409
+    assert _start(h, duration=10, allow_extra=True, max_extra=0).status_code == 409
+    mixed = _start(h, duration=10, allow_extra=True, max_extra=1).json()
+    assert balance()["used"] == 3 and balance()["extra"] == 4
+    assert _start(h, duration=10, allow_extra=True, max_extra=1).status_code == 409
+    provider["state"] = {"status": "failed"}
+    for _ in range(2):
+        assert client.get(f"/studio/videos/{mixed['id']}", headers=h).json()["status"] == "failed"
+    assert balance()["used"] == 2 and balance()["extra"] == 5
+    assert len(provider["created"]) == 2
+
+
+def test_poll_during_provider_post_does_not_refund(provider, monkeypatch):
+    h, tenant = _account("pro")
+
+    def creating(_input):
+        job = repo.docs_list(tenant, aivideo.KIND)[0]
+        assert client.get(f"/studio/videos/{job['id']}", headers=h).json()["status"] == "starting"
+        assert client.get("/studio/videos/config", headers=h).json()["remaining"] == 1
+        return {"id": "waiting", "status": "processing"}
+
+    monkeypatch.setattr(aivideo, "provider_create", creating)
+    assert _start(h, duration=10).json()["status"] == "processing"
+    assert client.get("/studio/videos/config", headers=h).json()["remaining"] == 1
+
+
+def test_quota_halts_provider_and_pack_sales(provider, monkeypatch):
+    from backend import video_credits
+
+    monkeypatch.setattr(video_credits, "_now", lambda: datetime(2070, 9, 10, tzinfo=timezone.utc))
+    monkeypatch.setenv("VIDEO_MONTHLY_BUDGET_USD", "0.50")
+    h, _ = _account("team")
+    provider["fail_create"] = urllib.error.URLError("uncertain delivery")
+    assert _start(h).status_code == 502
+    assert video_credits.budget_status()["reserved_usd"] == 0.25
+    cfg = client.get("/studio/videos/config", headers=h).json()
+    assert cfg["remaining"] == 12 and cfg["max_duration"] == 5 and not cfg["can_buy"]
+    provider["fail_create"] = None
+    assert _start(h, duration=10).status_code == 503
+    assert _start(h).status_code == 200
+    other, _ = _account("team")
+    assert _start(other).status_code == 503
+    assert len(provider["created"]) == 1 and not video_credits.budget_status()["available_points"]
+    assert client.post("/billing/orders", headers=other, json={"plan": "video_pack", "months": 0}).status_code == 503

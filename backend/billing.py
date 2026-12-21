@@ -2,15 +2,16 @@
 Subscription plans, metered usage, and quota enforcement.
 
 Tiers follow the commercialization roadmap (docs/saas-architecture.md). The
-product has two metered value axes, each with a real marginal cost:
+product has three metered features:
 
   1. Optimization runs — the core engine. Free gives 10 runs/month to hook new
      merchants, Pro raises the quota, Team removes it.
   2. AI Copilot chats — the LLM campaign assistant (backend/agent.py). Every
      chat turn calls an LLM, so it is metered too: Free gets a 20-chat taste,
      Pro a working allowance, Team unlimited.
+  3. AI video credits — metered by duration in backend/video_credits.py.
 
-Both quotas are enforced server-side and surfaced with HTTP 402 so the frontend
+Quotas are enforced server-side and surfaced with HTTP 402 so the frontend
 can route the merchant to the upgrade page.
 
 Payments: paid plans are never self-activated. A merchant pays offline
@@ -28,41 +29,25 @@ Endpoints
   POST /billing/checkout   Downgrade to Free (paid plans -> 402, see above)
   POST /billing/grant      Operator: activate a plan after offline payment
 """
-import os
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
-from backend import mailer, ratelimit, repo, settings
+from backend import mailer, ratelimit, repo, settings, video_pricing
 from backend.auth import require_owner, require_tenant
 
 router = APIRouter()
 
-# Plan catalog. None = unlimited. Prices in MYR (Malaysian ringgit) / month —
-# the subscription is sold to the SEA seller community and paid by DuitNow QR.
-# (Optimizer budgets and GMV stay in USD; only subscription prices are MYR.)
-# Tiers differentiate on the two metered axes — optimization runs and AI Copilot
-# chats — both of which carry a real marginal cost. The creator library is
-# unlimited on every plan (max_creators stays in the schema so a cap could
-# return, and check_creator_capacity below no-ops while it is None).
-def _video_quota(plan: str, default: int) -> int:
-    """Monthly AI clips per plan. Each clip is paid to the video provider
-    (about USD 0.2–0.4 for 5–10 s at 720p), so the defaults keep a plan's clip
-    cost well under its price; VIDEO_QUOTA_<PLAN> overrides one."""
-    raw = (os.environ.get(f"VIDEO_QUOTA_{plan.upper()}") or "").strip()
-    try:
-        return max(0, int(raw)) if raw else default
-    except ValueError:
-        return default
+# Base prices are monthly MYR. None = unlimited. For API compatibility
+# monthly_ai_videos now counts five-second credits, not whole clips.
+_VIDEO = video_pricing.policy()
+_VQ = {"free": 0, "pro": _VIDEO["pro"], "team": _VIDEO["team"]}
 
 
-_VQ = {"free": _video_quota("free", 1), "pro": _video_quota("pro", 10), "team": _video_quota("team", 40)}
-
-
-def _clips(n: int) -> str:
-    return f"{n} AI video clip{'' if n == 1 else 's'} / month"
+def _video_credits(n: int) -> str:
+    return f"{n} AI video credits / month"
 
 
 PLANS = {
@@ -77,7 +62,7 @@ PLANS = {
         "features": [
             "10 optimization runs / month",
             "AI Copilot — 20 chats / month",
-            _clips(_VQ["free"]),
+            _video_credits(_VQ["free"]),
             "Smart lineup picks + 'why this creator'",
             "Unlimited creator library",
             "CSV / Excel import & export",
@@ -94,7 +79,7 @@ PLANS = {
         "features": [
             "300 optimization runs / month",
             "AI Copilot — 500 chats / month",
-            _clips(_VQ["pro"]),
+            _video_credits(_VQ["pro"]),
             "Self-calibrating GMV predictions",
             "Campaign attribution & accuracy tracking",
             "Unlimited creator library",
@@ -112,7 +97,7 @@ PLANS = {
         "features": [
             "Unlimited optimization runs",
             "Unlimited AI Copilot",
-            _clips(_VQ["team"]),
+            _video_credits(_VQ["team"]),
             "10 team seats",
             "Priority support",
         ],

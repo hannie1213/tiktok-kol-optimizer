@@ -31,16 +31,21 @@ Lumio is an independent tool. It is not affiliated with, endorsed by or sponsore
 
 ## Plans
 
-The catalog and TNG checkout use Malaysian ringgit. Operators can set separate Alipay prices in CNY. Optimizer budgets and GMV use USD.
+The catalog and TNG checkout use Malaysian ringgit. Alipay checkout converts the full MYR price to CNY using a cached daily reference rate (ECB, with Frankfurter as a fallback) and rounds the total once to the nearest fen. Each order keeps its original amount. Existing Alipay QR codes work without re-uploading, and new orders ignore previous manual CNY prices. Without a valid rate, new Alipay orders pause while TNG stays available. Optimizer budgets and GMV use USD.
 
 | | Free | Pro | Team |
 |---|---|---|---|
 | Price | RM0 | RM29 / month | RM99 / month |
 | Optimization runs | 10 / month | 300 / month | Unlimited |
 | AI copilot chats | 20 / month | 500 / month | Unlimited |
+| AI video credits per workspace | 0 | 3 / month | 12 / month |
 | Team seats | 1 | 3 | 10 |
 
-Yearly terms cost 10 months. Pro has a 7-day free trial, and a referral gives both sides 30 extra days after the first payment. Sellers choose an enabled wallet (TNG or Alipay), scan its code and submit a payment reference or receipt. Otherwise they contact the operator via WhatsApp or WeChat. For QR orders, the operator confirms each payment in the admin console (`/admin.html`), which activates the plan.
+Yearly terms cost 10 months. Pro has a 7-day free trial, and a referral gives both sides 30 extra days after the first subscription payment. Sellers choose an enabled wallet (TNG or Alipay), scan its code and submit a payment reference or receipt. The operator verifies the deposit in the wallet and confirms the order in `/admin.html` to activate a subscription or issue purchased credits.
+
+**AI video** requires an active paid membership. Free, trial, demo and referral-only access are excluded. Included credits reset each UTC calendar month. A 5-second clip costs 1 credit and a 10-second clip costs 2. Failed generations return credits. Deleting a clip does not. Owners can buy 5 extra credits for RM20. These carry over and require an active paid plan to use. Spending them requires explicit consent and never triggers an automatic payment.
+
+The site reserves an estimated US$0.25 per 5 seconds before submitting each generation, including attempts that later fail. The default site-wide budget is US$20 per UTC calendar month. Generation and pack purchases pause when the remaining budget cannot cover the requested clip or a full pack, respectively. Check current model pricing and set a spending limit with the provider where available. Actual charges may exceed the estimate.
 
 ---
 
@@ -71,9 +76,10 @@ With `APP_ENV=production` the app refuses to start on an unsafe configuration (m
 | `DATABASE_URL` | PostgreSQL in production (SQLite when unset) |
 | `JWT_SECRET`, `ADMIN_KEY` | Sign-in tokens and the operator console (Render generates both) |
 | `APP_BASE_URL`, `SMTP_*`, `OPERATOR_EMAIL` | Email verification, password reset, renewal reminders, payment notices |
-| `PAY_PAYEE_NAME` | Name shown next to the payment QR (the QR image itself is uploaded in `/admin.html`) |
+| `PAY_PAYEE_NAME` | TNG payee name. Upload each QR code and set the Alipay payee in `/admin.html`. |
 | `DEEPSEEK_API_KEY` | AI copilot |
 | `REPLICATE_API_TOKEN`, `S3_*` | AI video clips and their storage (Cloudflare R2) |
+| `VIDEO_MONTHLY_BUDGET_USD`, `VIDEO_COST_PER_5S_USD` | Site-wide monthly video budget (set to 0 to pause) and estimated cost per 5 seconds |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Instant "a seller says they paid" alerts |
 
 ---

@@ -324,6 +324,7 @@ def workspace(email: str):
         "pipeline": stages,
         "onboarding": collab.onboarding(tid),
         "orders": [{k: o[k] for k in ("order_no", "plan", "months", "amount", "currency", "payment_method", "status",
+                                      "fx", "video_points",
                                       "reference", "created_at", "decided_at")}
                    for o in repo.orders_for_tenant(tid, limit=10)],
         # Who did what kind of thing, and when; never names of creators,
@@ -461,7 +462,7 @@ def audit(limit: int = 100):
 def status():
     """What is switched on, and what still blocks a public launch. Shows
     whether each secret is SET, never its value."""
-    from backend import aivideo, jobs, notify, objstore, payments    # deferred: payments imports this module
+    from backend import aivideo, jobs, notify, objstore, payments, video_credits, video_pricing
     from backend.db import engine
     from backend import agent
     copilot_key = agent.enabled()
@@ -490,6 +491,7 @@ def status():
         "jobs": jobs.status(),
         "ai_video": {"enabled": aivideo.enabled(), "model": aivideo.MODEL if aivideo.enabled() else None,
                      "resolution": aivideo.RESOLUTION,
+                     "budget": video_credits.budget_status(), "policy": video_pricing.policy(),
                      # Without object storage, finished clips live on the container disk
                      # and disappear on the next deploy.
                      "storage": objstore.enabled()},
